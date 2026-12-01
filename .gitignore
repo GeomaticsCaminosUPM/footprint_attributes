@@ -53,3 +53,12 @@ figures/sn-article.tex
 docs_instructions.md
 
 norms/
+
+# Local tools, caches and OS files
+.claude/
+.env
+*.log
+site/
+
+# Temporary executed notebook copies
+examples/_*.ipynb
