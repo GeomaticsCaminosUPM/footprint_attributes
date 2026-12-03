@@ -2,6 +2,20 @@
 
 ## 1.1.1
 
+- **Breaking, column names:** words are joined in camelCase and an underscore only separates a
+  prefix from the quantity. Renamed outputs: `polsby_popper` -> `polsbyPopper`,
+  `convex_hull_irregularity` -> `convexHullIrregularity`, `inertia_circle_ratio` -> `inertiaCircleRatio`,
+  `slenderness_bbox` / `slenderness_inertia` -> `slendernessBbox` / `slendernessInertia`
+  (and `compliance_EC8_slendernessBbox` ...), `contact_force` -> `contactForce`,
+  `contact_confinementRatio` -> `contactConfinementRatio`, `contact_angularAcc` -> `contactAngularAcc`,
+  `contact_angle` -> `contactAngle`, `contact_height` -> `contactHeight`. Python function names are unchanged.
+  The old names are not accepted as input.
+- New `NTC23_heightSlenderness` (building height H over B = max(a1, a2), the larger main-shape width, limit 2.5; B is the smallest plan dimension of the structural system in NTC 2023 §9.3.6)
+  and `compliance_NTC23_heightSlenderness`. It needs a height column (`height_column=`, default `"height"`)
+  and is skipped without one. The Formulas page lists where each norm stands: EC8 §4.2.3.2(5) limits only the plan slenderness
+  Lmax/Lmin <= 4 (already `slenderness*`), and CSCR only has wall-level ratios.
+- The example notebooks split package imports from the configuration cell.
+
 - New documentation page *Naming conventions* (`docs/naming.rst`): column patterns, value ranges, `config["columns"]` entries and options.
 
 Changes the values of `EC8_radiusRatio`, `EC8_eccentricityRatio` and their `compliance_*`
@@ -13,16 +27,16 @@ columns. Recompute stored EC8 features when upgrading.
   and 40 m) and the eccentricity ratio was not consistent either. Now, in the hollow-box model
   (slab and 3 m perimeter walls of the same thickness):
   - `r_t = sqrt(K_theta / K)` from the perimeter-wall stiffness (stiffness proportional to wall
-    length, a wall only resists forces along itself, centre of stiffness = boundary centroid);
-  - `l_s` is the radius of gyration of the floor mass (slab + walls) about the centre of mass;
+    length, a wall only resists forces along itself, centre of stiffness = boundary centroid).
+  - `l_s` is the radius of gyration of the floor mass (slab + walls) about the centre of mass.
   - `EC8_radiusRatio = min over directions of r(u) / l_s`, regular when **>= 1** as in EN 1998-1
-    (`EC8_LIMITS` and the docs agree now);
+    (`EC8_LIMITS` and the docs agree now).
   - `EC8_eccentricityRatio = max over directions of |e x u| / r(u)`, regular when <= 0.30.
   For a rectangle the code reproduces the closed forms (see the Formulas page).
-- `shape.EC8(gdf, ec8_model="legacy")` reproduces the old values; `wall_height` (default 3 m)
+- `shape.EC8(gdf, ec8_model="legacy")` reproduces the old values. `wall_height` (default 3 m)
   sets the storey height of the mass model.
 - New `geometry.wall_stiffness`, `geometry.floor_radius_of_gyration` and
-  `eccentricity.optimise_ec8_walls`; `direction.eccentricity.EC8` uses the same model.
+  `eccentricity.optimise_ec8_walls`. `direction.eccentricity.EC8` uses the same model.
 - The example notebooks install `footprint-attributes` at `v1.1.1` (they pinned `v1.0.0`).
 - The static documentation maps use the Esri light-gray basemap instead of OpenStreetMap tiles
   (`docs/docs_maps_and_plots.py`), and the EC8 radius ratio map and exceedance chart say "r_t / l_s >= 1.00".
@@ -55,7 +69,7 @@ classes. Recompute stored position features when upgrading.
   groups of touching buildings on several CPU cores (about 6x faster with
   8 workers). Shape indices and classes are identical to a serial run.
 - Contact detection no longer fails with a GEOS "side location conflict" on nearly
-  coincident edges (robust snap-rounding overlay as a fallback).
+  coincident edges (snap-rounding overlay as a fallback).
 - EC8 radius ratio: the label direction of the compliance check is fixed.
 - Fix of a circle-centre bug in `geometry.py`.
 

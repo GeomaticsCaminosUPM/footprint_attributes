@@ -125,10 +125,10 @@ Plan/vertical slenderness
    * - Column
      - Compliance
      - Description
-   * - ``slenderness_inertia``
+   * - ``slendernessInertia``
      - yes
      - Plan slenderness via the inertia axis convention (EC8 limit)
-   * - ``slenderness_bbox``
+   * - ``slendernessBbox``
      - yes
      - Plan slenderness via the bbox axis convention (EC8 limit)
 
@@ -143,11 +143,11 @@ Code-independent shape indices
 
    * - Column
      - Description
-   * - ``convex_hull_irregularity``
+   * - ``convexHullIrregularity``
      - (hull_area - footprint_area) / footprint_area, 0 = convex
-   * - ``inertia_circle_ratio``
+   * - ``inertiaCircleRatio``
      - I_z(equal-area circle) / I_z(footprint)
-   * - ``polsby_popper``
+   * - ``polsbyPopper``
      - 4π A / P², compactness, 1.0 = perfect circle
 
 No compliance columns (these are not tied to a specific code's limit).
@@ -163,15 +163,15 @@ Requesting ``"position"`` (or any one of the five columns below, which always tr
 
    * - Column
      - Description
-   * - ``contact_force``
+   * - ``contactForce``
      - Magnitude of the net contact-force resultant from touching neighbours
-   * - ``contact_confinementRatio``
+   * - ``contactConfinementRatio``
      - How evenly touching neighbours surround the building (0-1)
-   * - ``contact_angularAcc``
+   * - ``contactAngularAcc``
      - Angular acceleration from an uneven (off-centre) contact-force distribution
-   * - ``contact_angle``
+   * - ``contactAngle``
      - Direction of the net contact-force resultant
-   * - ``contact_height``
+   * - ``contactHeight``
      - Height used for the contact-force computation
    * - ``blockPosition``
      - Categorical class: isolated / lateral / corner / confined / torque

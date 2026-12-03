@@ -149,7 +149,7 @@ _NORM_SPECS = [
         "NTC23",
     ),
     (
-        "slenderness_bbox",
+        "slendernessBbox",
         "Slenderness (bbox)",
         4.0,
         True,
@@ -158,7 +158,7 @@ _NORM_SPECS = [
         "slenderness",
     ),
     (
-        "slenderness_inertia",
+        "slendernessInertia",
         "Slenderness (inertia)",
         4.0,
         True,
@@ -168,7 +168,7 @@ _NORM_SPECS = [
     ),
 ]
 SHAPE_COLUMNS = [name for name, *_ in _NORM_SPECS if not name.startswith("slenderness")]
-SLENDERNESS_COLUMNS = ["slenderness_bbox", "slenderness_inertia"]
+SLENDERNESS_COLUMNS = ["slendernessBbox", "slendernessInertia"]
 
 #: Overlay ids the map's "Overlays" checkboxes expect a matching
 #: ``overlays/<id>.geojson`` file for -- see :mod:`.overlays`.
@@ -232,7 +232,7 @@ def _shape_index(result: gpd.GeoDataFrame) -> np.ndarray:
     key = np.full(len(result), "regular", dtype=object)
     key[result["EC8_eccentricityRatio"] > 0.3] = "eccentricity"
     key[result["ASCE7_setbackRatio"] > 0.2] = "shape"
-    key[result["slenderness_inertia"] > 4.0] = "slenderness"
+    key[result["slendernessInertia"] > 4.0] = "slenderness"
     return key
 
 

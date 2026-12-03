@@ -138,9 +138,9 @@ CITY_COLORS = {
 }
 POSITION_ORDER = ["isolated", "lateral", "corner", "confined", "torque"]
 EXTRA_SHAPE_COLUMNS = [
-    "polsby_popper",
-    "convex_hull_irregularity",
-    "inertia_circle_ratio",
+    "polsbyPopper",
+    "convexHullIrregularity",
+    "inertiaCircleRatio",
 ]
 
 INK = style.INK
@@ -755,7 +755,7 @@ def all_region_maps(data) -> None:
     )
     region_map_continuous(
         data,
-        "contact_confinementRatio",
+        "contactConfinementRatio",
         "Contact confinement ratio",
         MAPS / "contact_confinement_ratio.jpg",
         cmap="magma_r",
@@ -763,22 +763,22 @@ def all_region_maps(data) -> None:
         vmax=1,
         unit="0 = one-sided push · 1 = fully balanced by opposite walls",
     )
-    fmax = float(pd.concat([d["contact_force"] for d in data.values()]).quantile(0.95))
+    fmax = float(pd.concat([d["contactForce"] for d in data.values()]).quantile(0.95))
     region_map_continuous(
         data,
-        "contact_force",
+        "contactForce",
         "Contact force (resultant / √area)",
-        MAPS / "contact_force.jpg",
+        MAPS / "contactForce.jpg",
         cmap="magma_r",
         vmin=0,
         vmax=fmax,
-        unit="contact_force (height = 1), capped at the 95th percentile",
+        unit="contactForce (height = 1), capped at the 95th percentile",
     )
     region_map_continuous(
         data,
-        "polsby_popper",
+        "polsbyPopper",
         "Polsby–Popper compactness",
-        MAPS / "polsby_popper.jpg",
+        MAPS / "polsbyPopper.jpg",
         cmap="RdYlGn",
         vmin=0.3,
         vmax=0.8,
@@ -786,9 +786,9 @@ def all_region_maps(data) -> None:
     )
     region_map_continuous(
         data,
-        "convex_hull_irregularity",
+        "convexHullIrregularity",
         "Convex-hull irregularity",
-        MAPS / "convex_hull_irregularity.jpg",
+        MAPS / "convexHullIrregularity.jpg",
         cmap="RdYlGn_r",
         vmin=0,
         vmax=0.3,
@@ -987,8 +987,8 @@ def fig_position(data) -> None:
         ax.text(
             0.5,
             -0.04,
-            f"force {r['contact_force']:.2f} · confinement {r['contact_confinementRatio']:.2f}\n"
-            f"angular acc. {r['contact_angularAcc']:.2f}",
+            f"force {r['contactForce']:.2f} · confinement {r['contactConfinementRatio']:.2f}\n"
+            f"angular acc. {r['contactAngularAcc']:.2f}",
             transform=ax.transAxes,
             ha="center",
             va="top",
@@ -1055,8 +1055,8 @@ def fig_position(data) -> None:
     for k in POSITION_ORDER:
         s = allg[allg["blockPosition"] == k]
         axes[0].scatter(
-            s["contact_confinementRatio"],
-            s["contact_force"],
+            s["contactConfinementRatio"],
+            s["contactForce"],
             s=9,
             alpha=0.85,
             color=_POSITION_COLORS[k],
@@ -1065,21 +1065,21 @@ def fig_position(data) -> None:
             linewidth=0.2,
         )
         axes[1].scatter(
-            s["contact_angle"],
-            s["contact_angularAcc"],
+            s["contactAngle"],
+            s["contactAngularAcc"],
             s=9,
             alpha=0.85,
             color=_POSITION_COLORS[k],
             edgecolor=INK,
             linewidth=0.2,
         )
-    axes[0].set_xlabel("contact_confinementRatio")
-    axes[0].set_ylabel("contact_force")
-    axes[0].set_ylim(0, allg["contact_force"].quantile(0.99))
+    axes[0].set_xlabel("contactConfinementRatio")
+    axes[0].set_ylabel("contactForce")
+    axes[0].set_ylim(0, allg["contactForce"].quantile(0.99))
     axes[0].set_title("Force vs. confinement")
-    axes[1].set_xlabel("contact_angle (°)")
-    axes[1].set_ylabel("contact_angularAcc")
-    axes[1].set_ylim(0, allg["contact_angularAcc"].quantile(0.99))
+    axes[1].set_xlabel("contactAngle (°)")
+    axes[1].set_ylabel("contactAngularAcc")
+    axes[1].set_ylim(0, allg["contactAngularAcc"].quantile(0.99))
     axes[1].set_title("Angular acceleration vs. contact angle")
     axes[0].legend(markerscale=2.5, loc="upper right")
     fig.suptitle("The contact metrics behind each class — all three pilot regions")
@@ -1094,8 +1094,8 @@ def _position_sweep(buf: float) -> dict[str, float]:
     df = pd.concat(parts, ignore_index=True)
     vc = df["blockPosition"].value_counts(normalize=True)
     out = {k: vc.get(k, 0.0) for k in POSITION_ORDER}
-    out["force"] = df["contact_force"].mean()
-    out["confinement"] = df["contact_confinementRatio"].mean()
+    out["force"] = df["contactForce"].mean()
+    out["confinement"] = df["contactConfinementRatio"].mean()
     return out
 
 
@@ -1120,8 +1120,8 @@ def _shape_sweep(buf: float) -> dict[str, float]:
             shape(
                 g,
                 columns=[
-                    "polsby_popper",
-                    "convex_hull_irregularity",
+                    "polsbyPopper",
+                    "convexHullIrregularity",
                     "EC8_compactness",
                 ],
             )
@@ -1170,7 +1170,7 @@ def fig_sensitivity() -> None:
         marker=".",
         color="#7B68A6",
         lw=2,
-        label="mean contact_force",
+        label="mean contactForce",
     )
     axes[1].plot(
         buffers,
@@ -1178,7 +1178,7 @@ def fig_sensitivity() -> None:
         marker=".",
         color="#2E7D6B",
         lw=2,
-        label="mean contact_confinementRatio",
+        label="mean contactConfinementRatio",
     )
     axes[1].set_xlabel("contact buffer (m)")
     axes[1].set_title("Mean contact metrics vs. buffer")
@@ -1187,8 +1187,8 @@ def fig_sensitivity() -> None:
 
     fig, ax = plt.subplots(figsize=(7.5, 4.2))
     for key, color, label in [
-        ("polsby_popper", "#1F4E79", "polsby_popper"),
-        ("convex_hull_irregularity", "#B24A2A", "convex_hull_irregularity"),
+        ("polsbyPopper", "#1F4E79", "polsbyPopper"),
+        ("convexHullIrregularity", "#B24A2A", "convexHullIrregularity"),
         ("EC8_compactness", "#2E7D6B", "EC8_compactness"),
     ]:
         ax.plot(
@@ -1234,9 +1234,9 @@ def fig_shape(data) -> None:
         rows.append(
             {
                 "shape": name,
-                "polsby_popper": pp,
-                "inertia_circle_ratio": ic,
-                "convex_hull_irregularity": ch,
+                "polsbyPopper": pp,
+                "inertiaCircleRatio": ic,
+                "convexHullIrregularity": ch,
             }
         )
         ax.set_title(f"{name}\nPP {pp:.2f} · hull irr. {ch:.2f}", fontsize=10)
@@ -1259,9 +1259,9 @@ def fig_shape(data) -> None:
     x = np.arange(len(df))
     for i, (col, color) in enumerate(
         [
-            ("polsby_popper", "#1F4E79"),
-            ("inertia_circle_ratio", "#7B68A6"),
-            ("convex_hull_irregularity", "#B24A2A"),
+            ("polsbyPopper", "#1F4E79"),
+            ("inertiaCircleRatio", "#7B68A6"),
+            ("convexHullIrregularity", "#B24A2A"),
         ]
     ):
         bars = ax.bar(x + (i - 1) * 0.26, df[col], width=0.26, color=color, label=col)

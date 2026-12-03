@@ -19,21 +19,21 @@ from footprint_attributes import runner
 from footprint_attributes.shape import slenderness
 
 _CODE_INDEPENDENT_DESCRIPTIONS = {
-    "polsby_popper": "4π A / P² -- compactness, 1.0 = perfect circle",
-    "convex_hull_irregularity": (
+    "polsbyPopper": "4π A / P² -- compactness, 1.0 = perfect circle",
+    "convexHullIrregularity": (
         "(hull_area - footprint_area) / footprint_area -- 0 = convex"
     ),
-    "inertia_circle_ratio": "I_z(equal-area circle) / I_z(footprint)",
+    "inertiaCircleRatio": "I_z(equal-area circle) / I_z(footprint)",
 }
 
 _POSITION_DESCRIPTIONS = {
-    "contact_force": "Magnitude of the net contact-force resultant from touching neighbours",
-    "contact_confinementRatio": "Share of the wall contact force opposed by walls on the other side (0-1)",
-    "contact_angularAcc": (
+    "contactForce": "Magnitude of the net contact-force resultant from touching neighbours",
+    "contactConfinementRatio": "Share of the wall contact force opposed by walls on the other side (0-1)",
+    "contactAngularAcc": (
         "Angular acceleration from an uneven (off-centre) contact-force distribution"
     ),
-    "contact_angle": "Direction of the net contact-force resultant",
-    "contact_height": "Height used for the contact-force computation",
+    "contactAngle": "Direction of the net contact-force resultant",
+    "contactHeight": "Height used for the contact-force computation",
     "blockPosition": "Categorical class: isolated / lateral / corner / confined / torque",
 }
 

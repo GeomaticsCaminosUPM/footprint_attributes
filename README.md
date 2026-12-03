@@ -32,7 +32,7 @@
 
 Developed by the [Advanced Geomatics group (AGA)](https://blogs.upm.es/aga/en/) at the Universidad Politécnica de Madrid.
 
-> **Footprint digitalisation** (Mask2Former / SAM2 instance segmentation) is out of scope; this package starts from an already-digitised footprint file.
+> **Footprint digitalisation** (Mask2Former / SAM2 instance segmentation) is out of scope. This package starts from an already-digitised footprint file.
 
 ---
 
@@ -73,7 +73,7 @@ Every map and chart below was computed by this package from nothing but the raw 
 
 ### 1 · Block position within the block: `position`
 
-A building's neighbours change how it behaves in an earthquake: an isolated building sways freely, a confined one is restrained but may pound against its neighbours, and one touched unevenly can twist. A **contact-force analogy** applies a virtual unit pressure to every shared wall; the size of the resultant, how much of the push is opposed by walls on the other side (confinement) and how much it would twist the building decide the class.
+A building's neighbours change how it behaves in an earthquake: an isolated building sways freely, a confined one is restrained but may pound against its neighbours, and one touched unevenly can twist. A **contact-force analogy** applies a virtual unit pressure to every shared wall. The size of the resultant, how much of the push is opposed by walls on the other side (confinement) and how much it would twist the building decide the class.
 
 | Class | Meaning |
 |---|---|
@@ -95,7 +95,7 @@ A building's neighbours change how it behaves in an earthquake: an isolated buil
 
 ### 2 · Footprint shape indices: `shape`
 
-Plan-irregularity parameters from **five international seismic codes**, plus three code-independent compactness indices (`polsby_popper`, `convex_hull_irregularity`, `inertia_circle_ratio`). Every code parameter also gets a `compliance_{NORM}_{param}` column (a 0–100 score against the code's own limit).
+Plan-irregularity parameters from **five international seismic codes**, plus three code-independent compactness indices (`polsbyPopper`, `convexHullIrregularity`, `inertiaCircleRatio`). Every code parameter also gets a `compliance_{NORM}_{param}` column (a 0–100 score against the code's own limit).
 
 | Code | `shape.<NORM>` | Parameters |
 |---|---|---|
@@ -103,7 +103,7 @@ Plan-irregularity parameters from **five international seismic codes**, plus thr
 | **Costa Rica CSCR 2010** | `CSCR2010` | eccentricity ratio |
 | **Italian GNDT Level II** | `GNDTII` | β₁ (main-shape slenderness), β₂ (setback ratio), β₄ (eccentricity ratio), β₆ (setback slenderness) |
 | **US ASCE 7** | `ASCE7` | setback ratio, hole ratio, parallelity angle |
-| **Mexican NTC-23** | `NTC23` | setback ratio, hole ratio |
+| **Mexican NTC-23** | `NTC23` | setback ratio, hole ratio, height slenderness H / max(a1, a2) (needs heights) |
 
 Plan slenderness (`shape.slenderness`) applies across codes.
 
@@ -167,7 +167,7 @@ Setback and slenderness parameters are built from a few lengths read off each fo
 
 ## Naming conventions
 
-Columns are `{NORM}_{param}` (`EC8_radiusRatio`, `GNDTII_beta2_setbackRatio`), `compliance_{NORM}_{param}` (a 0-100 score against the code's limit), the code-independent `polsby_popper`, `convex_hull_irregularity`, `inertia_circle_ratio`, `slenderness_bbox` / `slenderness_inertia`, and the position columns `blockPosition` and `contact_*`. [Full list](https://geomaticscaminosupm.github.io/footprint_attributes/naming.html).
+Columns are `{NORM}_{param}` (`EC8_radiusRatio`, `GNDTII_beta2_setbackRatio`), `compliance_{NORM}_{param}` (a 0-100 score against the code's limit), the code-independent `polsbyPopper`, `convexHullIrregularity`, `inertiaCircleRatio`, `slendernessBbox` / `slendernessInertia`, and the position columns `blockPosition` and `contact_*`. [Full list](https://geomaticscaminosupm.github.io/footprint_attributes/naming.html).
 
 ## Installation
 
@@ -212,7 +212,7 @@ result = footprint_attributes.run(
 footprints.to_file("results.gpkg")
 ```
 
-The [`examples/`](examples/) notebooks walk through every module on the real pilot-region data; each opens in Colab.
+The [`examples/`](examples/) notebooks walk through every module on the real pilot-region data. Each opens in Colab.
 
 ---
 
@@ -316,7 +316,7 @@ If you use this package in research, please cite the paper:
 | Author | ORCID | Affiliation |
 |---|---|---|
 | Miguel Ureña-Pliego | [0000-0001-6594-2566](https://orcid.org/0000-0001-6594-2566) | Dept. of Land Morphology and Engineering, ETSI Caminos, Canales y Puertos, UPM |
-| Javier Rodríguez-Saiz | [0009-0004-1054-8608](https://orcid.org/0009-0004-1054-8608) | Dept. of Land Morphology and Engineering, ETSI Caminos, Canales y Puertos, UPM; Buin Ingenieros SL |
+| Javier Rodríguez-Saiz | [0009-0004-1054-8608](https://orcid.org/0009-0004-1054-8608) | Dept. of Land Morphology and Engineering, ETSI Caminos, Canales y Puertos, UPM, Buin Ingenieros SL |
 | Gonzalo Núñez-Álvarez | [0009-0000-1912-0465](https://orcid.org/0009-0000-1912-0465) | Dept. of Building Structures and Physics, ETSI Arquitectura, UPM |
 | Miguel Marchamalo-Sacristán | [0000-0001-9237-4146](https://orcid.org/0000-0001-9237-4146) | Dept. of Land Morphology and Engineering, ETSI Caminos, Canales y Puertos, UPM |
 | Beatriz González-Rodrigo | [0000-0003-1038-7459](https://orcid.org/0000-0003-1038-7459) | Dept. of Forestry and Environmental Engineering and Management, ETSI Montes, Forestal y del Medio Natural, UPM |
@@ -325,7 +325,7 @@ Developed within the **[Advanced Geomatics group (AGA)](https://blogs.upm.es/aga
 
 ### Funding
 
-This research was supported by the Industrial Doctorates of the Community of Madrid (grant number IND2023/TIC-28743); by the European Union project 9063-03 "Adelante 2" (Sustainable and resilient construction in Central America and the Caribbean in the face of seismic hazard: regional cooperation based on the experience of Costa Rica); by the SIAGUA Project (reference PID2021-128123OB-C22), funded by MCIN/AEI/10.13039/501100011033 and by "ERDF A way of making Europe"; and by the Spanish State Research Agency (AEI) of the Ministry of Science, Innovation and Universities under project RISK-CARIBERIA (PID2024-155792OB-I00), within the 2025 "Knowledge Generation" Call of the Spanish State Plan for Scientific, Technical and Innovation Research.
+This research was supported by the Industrial Doctorates of the Community of Madrid (grant number IND2023/TIC-28743). By the European Union project 9063-03 "Adelante 2" (Sustainable and resilient construction in Central America and the Caribbean in the face of seismic hazard: regional cooperation based on the experience of Costa Rica). By the SIAGUA Project (reference PID2021-128123OB-C22), funded by MCIN/AEI/10.13039/501100011033 and by "ERDF A way of making Europe". And by the Spanish State Research Agency (AEI) of the Ministry of Science, Innovation and Universities under project RISK-CARIBERIA (PID2024-155792OB-I00), within the 2025 "Knowledge Generation" Call of the Spanish State Plan for Scientific, Technical and Innovation Research.
 
 ---
 

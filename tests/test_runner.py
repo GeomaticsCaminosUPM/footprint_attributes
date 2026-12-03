@@ -18,9 +18,9 @@ def test_run_norm_shorthand_expands_to_all_columns(l_shape_notch_half):
 
 def test_run_exact_column_name(l_shape_notch_half):
     result = footprint_attributes.run(
-        l_shape_notch_half, config={"columns": ["polsby_popper"]}
+        l_shape_notch_half, config={"columns": ["polsbyPopper"]}
     )
-    assert result["polsby_popper"].iloc[0] == pytest.approx(
+    assert result["polsbyPopper"].iloc[0] == pytest.approx(
         shape_module.polsby_popper(l_shape_notch_half)[0]
     )
     # only the requested column (+ geometry) should be added, not the whole norm set
@@ -29,18 +29,18 @@ def test_run_exact_column_name(l_shape_notch_half):
 
 def test_run_slenderness_shorthand(rect_20x10):
     result = footprint_attributes.run(rect_20x10, config={"columns": ["slenderness"]})
-    assert "slenderness_bbox" in result.columns
-    assert "slenderness_inertia" in result.columns
-    assert result["slenderness_bbox"].iloc[0] == pytest.approx(2.0, abs=1e-6)
+    assert "slendernessBbox" in result.columns
+    assert "slendernessInertia" in result.columns
+    assert result["slendernessBbox"].iloc[0] == pytest.approx(2.0, abs=1e-6)
 
 
 def test_run_position_shorthand(lateral_pair):
     result = footprint_attributes.run(lateral_pair, config={"columns": ["position"]})
     for col in (
-        "contact_force",
-        "contact_confinementRatio",
-        "contact_angularAcc",
-        "contact_angle",
+        "contactForce",
+        "contactConfinementRatio",
+        "contactAngularAcc",
+        "contactAngle",
         "blockPosition",
     ):
         assert col in result.columns
@@ -65,7 +65,7 @@ def test_run_bearing_shorthand(rect_20x10):
 
 def test_run_returns_original_gdf_with_columns_added(l_shape_notch_half):
     result = footprint_attributes.run(
-        l_shape_notch_half, config={"columns": ["polsby_popper"]}
+        l_shape_notch_half, config={"columns": ["polsbyPopper"]}
     )
     assert len(result) == len(l_shape_notch_half)
     assert result.geometry.iloc[0].equals(l_shape_notch_half.geometry.iloc[0])
@@ -85,18 +85,18 @@ def test_run_no_columns_is_a_no_op(l_shape_notch_half):
 
 def test_run_does_not_recompute_existing_column_by_default(l_shape_notch_half):
     gdf = l_shape_notch_half.copy()
-    gdf["polsby_popper"] = 999.0  # obviously-fake pre-existing value
-    result = footprint_attributes.run(gdf, config={"columns": ["polsby_popper"]})
-    assert result["polsby_popper"].iloc[0] == 999.0
+    gdf["polsbyPopper"] = 999.0  # obviously-fake pre-existing value
+    result = footprint_attributes.run(gdf, config={"columns": ["polsbyPopper"]})
+    assert result["polsbyPopper"].iloc[0] == 999.0
 
 
 def test_run_overwrite_true_recomputes_existing_column(l_shape_notch_half):
     gdf = l_shape_notch_half.copy()
-    gdf["polsby_popper"] = 999.0
+    gdf["polsbyPopper"] = 999.0
     result = footprint_attributes.run(
-        gdf, config={"columns": ["polsby_popper"]}, overwrite=True
+        gdf, config={"columns": ["polsbyPopper"]}, overwrite=True
     )
-    assert result["polsby_popper"].iloc[0] == pytest.approx(
+    assert result["polsbyPopper"].iloc[0] == pytest.approx(
         shape_module.polsby_popper(l_shape_notch_half)[0]
     )
 
@@ -109,14 +109,14 @@ def test_run_position_skipped_when_all_columns_present_and_not_overwriting(
         full, config={"columns": ["position"], "position": {"buffer": 0.9}}
     )
     # buffer=0.9 would change the force values if recomputed; unchanged means it was skipped
-    assert (result["contact_force"] == full["contact_force"]).all()
+    assert (result["contactForce"] == full["contactForce"]).all()
 
 
 def test_run_position_overwrite_true_uses_new_config(lateral_pair):
     cfg = {"columns": ["position"], "position": {"buffer": 0.1}}
     first = footprint_attributes.run(lateral_pair, config=cfg)
     second = footprint_attributes.run(first, config=cfg, overwrite=True)
-    assert (second["contact_force"] == first["contact_force"]).all()
+    assert (second["contactForce"] == first["contactForce"]).all()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -168,12 +168,12 @@ def test_n_jobs_matches_serial_run():
         geoms += [box(x0 + 10 * i, 0, x0 + 10 * i + 10, 15 + i) for i in range(5)]
         geoms.append(box(x0, 15 + 5, x0 + 10, 30))
     g = gdf_of(*geoms)
-    cfg = {"columns": ["EC8", "polsby_popper", "position"]}
+    cfg = {"columns": ["EC8", "polsbyPopper", "position"]}
     serial = run(g, cfg)
     parallel = run(g, cfg, n_jobs=3)
     assert serial["blockPosition"].tolist() == parallel["blockPosition"].tolist()
-    for col in ["EC8_compactness", "polsby_popper"]:
+    for col in ["EC8_compactness", "polsbyPopper"]:
         assert np.array_equal(
             serial[col].to_numpy(), parallel[col].to_numpy(), equal_nan=True
         )
-    assert np.allclose(serial["contact_force"], parallel["contact_force"], atol=1e-6)
+    assert np.allclose(serial["contactForce"], parallel["contactForce"], atol=1e-6)

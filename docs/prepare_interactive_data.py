@@ -63,7 +63,7 @@ SHAPE_COLUMNS = [
     "NTC23_setbackRatio",
     "NTC23_holeRatio",
 ]
-SLENDERNESS_COLUMNS = ["slenderness_bbox", "slenderness_inertia"]
+SLENDERNESS_COLUMNS = ["slendernessBbox", "slendernessInertia"]
 
 # Both the resultant and per-edge contact-force vectors can be many times a
 # building's own size -- shrink them toward their own start point so they

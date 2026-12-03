@@ -164,6 +164,11 @@ NTC23_LIMITS: dict[str, list[dict]] = {
         {"max": 0.40, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
     ],
+    # heightSlenderness  H / B  ≤ 2.5  (NTC 2023 §9.3.6: aspect ratio of the simplified SSI method)
+    "heightSlenderness": [
+        {"max": 2.5, "label": "regular", "score": 100},
+        {"max": math.inf, "label": "slender", "score": 0},
+    ],
 }
 
 

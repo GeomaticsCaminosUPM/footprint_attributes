@@ -58,7 +58,7 @@ Example usage
 >>> vals   = shape.slenderness.inertia(footprints)  # single method → list
 >>>
 >>> # Batch call, any mix of columns, shared work computed once
->>> result = shape(footprints, ["EC8_eccentricityRatio", "slenderness_bbox"])
+>>> result = shape(footprints, ["EC8_eccentricityRatio", "slendernessBbox"])
 >>>
 >>> # Position classification with contact forces
 >>> result = position(footprints)

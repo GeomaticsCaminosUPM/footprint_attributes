@@ -103,7 +103,7 @@ def rotated_hole_building():
 
 @pytest.fixture
 def circle_approx():
-    """~regular 64-gon approximating a circle -> polsby_popper close to 1."""
+    """~regular 64-gon approximating a circle -> polsbyPopper close to 1."""
     return gdf_of(circle_polygon(10.0, 64))
 
 

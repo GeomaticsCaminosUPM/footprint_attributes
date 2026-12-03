@@ -24,9 +24,9 @@ Seismic codes supported
 
 Code-independent indices
 ------------------------
-- polsby_popper, 4π A / P²  (compactness, 0–1)
-- convex_hull_irregularity, momentum-weighted deviation from convex hull
-- inertia_circle_ratio, I_z(circle) / I_z(footprint)
+- polsbyPopper, 4π A / P²  (compactness, 0–1)
+- convexHullIrregularity, momentum-weighted deviation from convex hull
+- inertiaCircleRatio, I_z(circle) / I_z(footprint)
 """
 
 from __future__ import annotations
@@ -469,6 +469,14 @@ class _SharedGeometryCache:
         # eigenvector points along the geometrically *shorter* side.
         return L1, i["dir2"], L2, i["dir1"]
 
+    def a_lengths(self) -> tuple:
+        """Cached ``(a1, a2)`` main-shape widths for the bounding-box axes (paper fig. 7)."""
+        if getattr(self, "_a_lengths", None) is None:
+            _, dir1, _, dir2 = self.basic_lengths("bbox")
+            a1, a2, _ = main_element_a_lengths_batch(self._gdf, dir1, dir2)
+            self._a_lengths = (np.asarray(a1, float), np.asarray(a2, float))
+        return self._a_lengths
+
     def gndt_a(self, method: str) -> tuple:
         """Cached ``_gndt_dominant_a(gdf, method)`` result for *method*.
 
@@ -841,7 +849,7 @@ class _SlendernessMethod(Parameter):
         """Register this parameter's name, column, limits, and description."""
         super().__init__(
             "planSlenderness",
-            f"slenderness_{direction_method}",
+            f"slenderness{direction_method.capitalize()}",
             None,
             f"Plan slenderness L1/L2 via {direction_method} method",
         )
@@ -944,6 +952,56 @@ class SlendernessAccessor:
 slenderness = SlendernessAccessor()
 
 
+class NTC23HeightSlenderness(Parameter):
+    """NTC 2023 §9.3.6 – aspect ratio  H / B  (≤ 2.5), with ``B = max(a1, a2)``.
+
+    ``H`` is the building height (``height_column=``, default ``"height"``; without it the
+    parameter is skipped). NTC 2023 §9.3.6 defines ``B`` as the smallest plan dimension of the
+    structural system. That is the main-shape width ``a``: the larger of ``a1``, ``a2`` (the
+    inscribed-circle construction of GNDT-II, the same ``a1``/``a2`` as ``exposure_database``'s
+    ``sizeA1``/``sizeA2``, bounding-box axes). A wing or a setback does not count as the width.
+
+    Fallback: where ``a1``/``a2`` are not finite or not positive (degenerate footprints), ``B``
+    is the short side ``L2`` of the minimum bounding rectangle. For a plain rectangle
+    ``a1 = a2 = L2``, so both definitions agree.
+    """
+
+    requires_height = True
+
+    def __init__(self):
+        """Register this parameter's name, column, limits, and description."""
+        super().__init__(
+            "heightSlenderness",
+            "NTC23_heightSlenderness",
+            NTC23_LIMITS["heightSlenderness"],
+            "Building height H / max(a1, a2), main-shape width (NTC 2023 §9.3.6 aspect ratio)",
+        )
+
+    def compute(
+        self,
+        gdf: gpd.GeoDataFrame,
+        *,
+        L2: list | None = None,
+        height_column: str | None = None,
+        _a_lengths: tuple | None = None,
+        **kwargs,
+    ) -> list:
+        """Compute this parameter's values for each building; see the class docstring for the formula."""
+        gdf = ensure_projected(to_gdf(gdf))
+        col = height_column or "height"
+        if col not in gdf.columns:
+            raise ValueError(f"height_column '{col}' not found in GeoDataFrame.")
+        if L2 is None or _a_lengths is None:
+            L1, dir1, L2, dir2 = _basic_lengths(gdf, "bbox")
+        if _a_lengths is None:
+            a1, a2, _ = main_element_a_lengths_batch(gdf, dir1, dir2)
+            _a_lengths = (np.asarray(a1, float), np.asarray(a2, float))
+        a = np.fmax(_a_lengths[0], _a_lengths[1])  # fmax ignores a NaN in one of the two
+        width = np.where(np.isfinite(a) & (a > 1e-9), a, np.asarray(L2, float))
+        heights = gdf[col].astype(float).values
+        return [h / w if w > 1e-12 else float("nan") for h, w in zip(heights, width)]
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # NormAggregate — container for all parameters of a single seismic code
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1011,6 +1069,11 @@ class NormAggregate:
             ):
                 continue
 
+            if getattr(param_obj, "requires_height", False) and (
+                kwargs.get("height_column") or "height"
+            ) not in result.columns:
+                continue  # no height column: height-dependent parameters are skipped
+
             if col_name not in result.columns:
                 # Pass precomputed values where the parameter supports it
                 import inspect
@@ -1021,6 +1084,8 @@ class NormAggregate:
                     extra.update(cache.bbox())
                 if sig.parameters.keys() & {"I1", "I2"}:
                     extra.update(cache.inertia())
+                if "_a_lengths" in sig.parameters:
+                    extra["_a_lengths"] = cache.a_lengths()
                 if "_gndt_a" in sig.parameters or "_gndt_setback" in sig.parameters:
                     # Resolve the method this param will actually run with:
                     # the caller's override (applies uniformly to every
@@ -1089,6 +1154,7 @@ NTC23 = NormAggregate(
     {
         "setbackRatio": NTC23SetbackRatio(),
         "holeRatio": NTC23HoleRatio(),
+        "heightSlenderness": NTC23HeightSlenderness(),
     },
 )
 
@@ -1104,9 +1170,9 @@ _ALL_NORMS = [EC8, ASCE7, GNDTII, CSCR2010, NTC23]
 #  (they are module-level functions, exposed here for autodoc convenience)
 
 _CODE_INDEPENDENT = {
-    "polsby_popper": polsby_popper,
-    "convex_hull_irregularity": convex_hull_irregularity,
-    "inertia_circle_ratio": inertia_circle_ratio,
+    "polsbyPopper": polsby_popper,
+    "convexHullIrregularity": convex_hull_irregularity,
+    "inertiaCircleRatio": inertia_circle_ratio,
 }
 
 

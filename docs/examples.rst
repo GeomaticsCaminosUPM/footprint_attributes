@@ -8,8 +8,8 @@ its interactive maps: the 2-D Folium map with one layer per column, and the
 3-D MapLibre + deck.gl viewer, opened on that notebook's topic.
 
 The same 3-D viewer can be opened on any attribute or overlay from its URL
-(``?dataset=``, ``?attribute=``, ``?overlays=``, ``?zoom=``, ``?tour=``);
-see ``docs/docs_maps_and_plots.py``. For example, `block position in
+(``?dataset=``, ``?attribute=``, ``?overlays=``, ``?zoom=``, ``?tour=``).
+See ``docs/docs_maps_and_plots.py``. For example, `block position in
 Guatemala City with the contact-force arrows
 <_static/maps/index.html?dataset=guatemala&attribute=blockPosition&overlays=position_arrows&zoom=17>`_
 or `the shape index in San José with convex hulls
@@ -20,7 +20,7 @@ Interactive map
 ----------------
 
 Runs entirely client-side (MapLibre + deck.gl, no backend) and computes
-nothing itself; everything it shows is precomputed from the pilot-region
+nothing itself. Everything it shows is precomputed from the pilot-region
 footprints by :func:`footprint_attributes.visualization.build_map` (see
 ``docs/docs_maps_and_plots.py``), using this package's own
 :func:`~footprint_attributes.shape.shape` and
@@ -28,9 +28,9 @@ footprints by :func:`footprint_attributes.visualization.build_map` (see
 extra: ``pip install "footprint-attributes[visualization]"``.
 
 Switch dataset with the top-left dropdown (Guatemala Zona 10, San José Mata
-Redonda, Santo Domingo Ensanche Quisquella); color by block position,
+Redonda, Santo Domingo Ensanche Quisquella). Color by block position,
 the 4-category shape index, or any of the 15 EC8/ASCE7/GNDT-II/CSCR2010/
-NTC-23 shape-irregularity metrics described in :doc:`formulas`; click a
+NTC-23 shape-irregularity metrics described in :doc:`formulas`. Click a
 building for its full value breakdown. The "Overlays" checkboxes draw
 per-building geometry on top of the map: convex hull, minimum bounding box,
 inertia axis, the L1/L2/a1/a2/b/c basic-length dimensions, and the net

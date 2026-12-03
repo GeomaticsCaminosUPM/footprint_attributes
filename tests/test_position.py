@@ -10,7 +10,7 @@ from footprint_attributes import position
 def test_isolated_building_classified_isolated(isolated_building):
     out = position(isolated_building)
     assert out["blockPosition"].tolist() == ["isolated"]
-    assert out["contact_force"].iloc[0] == pytest.approx(0.0)
+    assert out["contactForce"].iloc[0] == pytest.approx(0.0)
 
 
 def test_no_contacts_in_whole_batch_does_not_crash(two_isolated_buildings):
@@ -25,7 +25,7 @@ def test_no_contacts_in_whole_batch_does_not_crash(two_isolated_buildings):
 def test_lateral_pair_classified_lateral(lateral_pair):
     out = position(lateral_pair)
     assert out["blockPosition"].tolist() == ["lateral", "lateral"]
-    assert (out["contact_force"] > 0).all()
+    assert (out["contactForce"] > 0).all()
 
 
 def test_corner_building_classified_corner(corner_triplet):
@@ -81,7 +81,7 @@ def test_torque_building_classified_torque(torque_triplet):
     from 'confined' to 'torque'."""
     out = position(torque_triplet)
     assert out["blockPosition"].iloc[0] == "torque"
-    assert out["contact_angularAcc"].iloc[0] > 2.133
+    assert out["contactAngularAcc"].iloc[0] > 2.133
 
 
 def test_edge_normal_handles_looped_segment_without_nan():
@@ -139,7 +139,7 @@ def _centre(*neighbours):
 
 def test_perpendicular_walls_have_no_confinement():
     row = _centre(_WEST, _NORTH)
-    assert row["contact_confinementRatio"] == pytest.approx(0.0, abs=1e-9)
+    assert row["contactConfinementRatio"] == pytest.approx(0.0, abs=1e-9)
     assert row["blockPosition"] == "corner"
 
 
@@ -148,31 +148,31 @@ def test_wall_split_in_several_neighbours_has_no_confinement():
     resultant exceeds each segment's own force, which must clip to 0 and
     never go negative."""
     row = _centre(box(-10, 0, 0, 9.5), box(-10, 9.5, 0, 19))
-    assert row["contact_confinementRatio"] == pytest.approx(0.0, abs=1e-9)
+    assert row["contactConfinementRatio"] == pytest.approx(0.0, abs=1e-9)
     assert row["blockPosition"] == "lateral"
 
 
 def test_equal_opposite_walls_fully_confined():
     row = _centre(_WEST, _EAST)
-    assert row["contact_confinementRatio"] == pytest.approx(1.0)
+    assert row["contactConfinementRatio"] == pytest.approx(1.0)
     assert row["blockPosition"] == "confined"
 
 
 def test_unequal_opposite_walls_ratio():
     """Opposite walls a and b give 2*min(a, b) / (a + b)."""
     row = _centre(_NORTH, box(0, -10, 3, 0))  # 8 m and 3 m
-    assert row["contact_confinementRatio"] == pytest.approx(2 * 3 / 11, rel=1e-3)
+    assert row["contactConfinementRatio"] == pytest.approx(2 * 3 / 11, rel=1e-3)
 
 
 def test_u_shaped_contact_is_confined_not_corner():
     """Back wall plus two opposite side walls: the unopposed back wall must
     not turn the building into a corner (Zona 1 building 1000003)."""
     row = _centre(_WEST, _NORTH, _SOUTH)
-    assert row["contact_confinementRatio"] == pytest.approx(16 / 35, rel=1e-3)
+    assert row["contactConfinementRatio"] == pytest.approx(16 / 35, rel=1e-3)
     assert row["blockPosition"] == "confined"
 
 
 def test_small_opposite_slivers_stay_lateral():
     row = _centre(_WEST, box(0, 19, 1, 25), box(7, -6, 8, 0))
-    assert row["contact_confinementRatio"] < 0.2
+    assert row["contactConfinementRatio"] < 0.2
     assert row["blockPosition"] == "lateral"

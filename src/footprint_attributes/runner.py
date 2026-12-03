@@ -34,19 +34,19 @@ _NORMS_BY_NAME = {
 
 #: Code-independent shape indices, requestable by their plain column name.
 _CODE_INDEPENDENT_SHAPE_COLUMNS = {
-    "polsby_popper",
-    "convex_hull_irregularity",
-    "inertia_circle_ratio",
+    "polsbyPopper",
+    "convexHullIrregularity",
+    "inertiaCircleRatio",
 }
 
 #: Columns produced by the position pipeline, as a single atomic group
 #: (position.__call__ always computes all of them together).
 _POSITION_COLUMNS = [
-    "contact_force",
-    "contact_confinementRatio",
-    "contact_angularAcc",
-    "contact_angle",
-    "contact_height",
+    "contactForce",
+    "contactConfinementRatio",
+    "contactAngularAcc",
+    "contactAngle",
+    "contactHeight",
     "blockPosition",
 ]
 
@@ -119,8 +119,8 @@ def _expand_columns(columns: list[str]) -> tuple[set[str], bool, bool]:
             want_bearing = True
         elif col in _ALL_SHAPE_COLUMNS:
             # Exact shape.py column name (e.g. "EC8_eccentricityRatio",
-            # "compliance_ASCE7_setbackRatio", "slenderness_bbox",
-            # "polsby_popper", ...).
+            # "compliance_ASCE7_setbackRatio", "slendernessBbox",
+            # "polsbyPopper", ...).
             shape_columns.add(col)
         else:
             print(
@@ -266,17 +266,17 @@ def run(
         Each entry is one of:
 
         - An **exact `shape.py` column name**, e.g. ``"EC8_eccentricityRatio"``,
-          ``"compliance_ASCE7_setbackRatio"``, ``"slenderness_bbox"``,
-          ``"polsby_popper"``, ``"convex_hull_irregularity"``,
-          ``"inertia_circle_ratio"``.
+          ``"compliance_ASCE7_setbackRatio"``, ``"slendernessBbox"``,
+          ``"polsbyPopper"``, ``"convexHullIrregularity"``,
+          ``"inertiaCircleRatio"``.
         - A **norm name** as shorthand for all of that norm's own columns
           (including its compliance columns): ``"EC8"``, ``"ASCE7"``,
           ``"GNDTII"``, ``"CSCR2010"``, or ``"NTC23"``.
-        - ``"slenderness"``: shorthand for both `slenderness_bbox` and
-          `slenderness_inertia` (plus their EC8 compliance columns).
+        - ``"slenderness"``: shorthand for both `slendernessBbox` and
+          `slendernessInertia` (plus their EC8 compliance columns).
         - ``"position"``: shorthand for the full position pipeline's
-          five columns: ``contact_force``, ``contact_confinementRatio``,
-          ``contact_angularAcc``, ``contact_angle``, ``blockPosition``.
+          five columns: ``contactForce``, ``contactConfinementRatio``,
+          ``contactAngularAcc``, ``contactAngle``, ``blockPosition``.
           Any of these five exact names also works on their own and
           triggers the same (atomic, they're always computed together)
           pipeline run.

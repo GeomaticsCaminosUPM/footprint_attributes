@@ -19,7 +19,7 @@ Typical usage
 >>>
 >>> # Full pipeline, computes forces and classifies
 >>> result = position(footprints)
->>> result[['blockPosition', 'contact_force', 'contact_confinementRatio']]
+>>> result[['blockPosition', 'contactForce', 'contactConfinementRatio']]
 >>>
 >>> # Classification only, reuses pre-computed force columns when present
 >>> labels = position.block_position(result)          # fast: columns exist
@@ -391,10 +391,10 @@ def contact_force_vectors(
 # Mapping from the prefixed column names stored by position() to the plain
 # column names expected by the classification logic.
 _FORCE_COL_MAP: dict[str, str] = {
-    "contact_force": "force",
-    "contact_confinementRatio": "confinementRatio",
-    "contact_angularAcc": "angularAcc",
-    "contact_angle": "angle",
+    "contactForce": "force",
+    "contactConfinementRatio": "confinementRatio",
+    "contactAngularAcc": "angularAcc",
+    "contactAngle": "angle",
 }
 
 # The plain column names required for classification.
@@ -446,8 +446,8 @@ class _Position:
 
         Returns:
             GeoDataFrame with position columns added:
-            ``contact_force``, ``contact_confinementRatio``,
-            ``contact_angularAcc``, ``contact_angle``, ``blockPosition``.
+            ``contactForce``, ``contactConfinementRatio``,
+            ``contactAngularAcc``, ``contactAngle``, ``blockPosition``.
         """
         gdf = ensure_projected(to_gdf(footprints_gdf))
 
@@ -459,15 +459,15 @@ class _Position:
             minRadius=minRadius,
         )
 
-        # Store force columns with the prefixed API names. `contact_height`
+        # Store force columns with the prefixed API names. `contactHeight`
         # is kept too so a later `block_position()` call reusing these
         # prefixed columns can still undo the height scaling of
-        # contact_force/contact_angularAcc when classifying (see _classify).
-        gdf["contact_force"] = forces["force"]
-        gdf["contact_confinementRatio"] = forces["confinementRatio"]
-        gdf["contact_angularAcc"] = forces["angularAcc"]
-        gdf["contact_angle"] = forces["angle"]
-        gdf["contact_height"] = forces["height"]
+        # contactForce/contactAngularAcc when classifying (see _classify).
+        gdf["contactForce"] = forces["force"]
+        gdf["contactConfinementRatio"] = forces["confinementRatio"]
+        gdf["contactAngularAcc"] = forces["angularAcc"]
+        gdf["contactAngle"] = forces["angle"]
+        gdf["contactHeight"] = forces["height"]
 
         # Classify (forces already has the plain column names)
         gdf["blockPosition"] = self._classify(
@@ -507,8 +507,8 @@ class _Position:
         * **Plain** (output of :func:`contact_forces_df`):
           ``force``, ``confinementRatio``, ``angularAcc``, ``angle``.
         * **Prefixed** (output of :meth:`__call__`):
-          ``contact_force``, ``contact_confinementRatio``,
-          ``contact_angularAcc``, ``contact_angle``.
+          ``contactForce``, ``contactConfinementRatio``,
+          ``contactAngularAcc``, ``contactAngle``.
 
         If neither set is present the contact forces are computed from the
         footprint geometries before classification.
@@ -562,9 +562,9 @@ class _Position:
             # Prefixed columns present (output of __call__) — rename to plain.
             cols = list(_FORCE_COL_MAP)
             rename = dict(_FORCE_COL_MAP)
-            if "contact_height" in df.columns:
-                cols.append("contact_height")
-                rename["contact_height"] = "height"
+            if "contactHeight" in df.columns:
+                cols.append("contactHeight")
+                rename["contactHeight"] = "height"
             forces = df[cols].rename(columns=rename)
 
         else:

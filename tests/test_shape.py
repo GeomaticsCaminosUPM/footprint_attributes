@@ -38,12 +38,12 @@ _IDEAL_SHAPES = {
 }
 
 _EXPECTED_INDICES = {
-    "square": dict(polsby_popper=np.pi / 4, convex_hull_irregularity=0.0),
-    "rect": dict(convex_hull_irregularity=0.0),
-    "l_shape": dict(convex_hull_irregularity=50 / 300),
-    "with_hole": dict(convex_hull_irregularity=0.0),  # hull ignores the hole
+    "square": dict(polsbyPopper=np.pi / 4, convexHullIrregularity=0.0),
+    "rect": dict(convexHullIrregularity=0.0),
+    "l_shape": dict(convexHullIrregularity=50 / 300),
+    "with_hole": dict(convexHullIrregularity=0.0),  # hull ignores the hole
     "circle": dict(
-        polsby_popper=1.0, inertia_circle_ratio=1.0, convex_hull_irregularity=0.0
+        polsbyPopper=1.0, inertiaCircleRatio=1.0, convexHullIrregularity=0.0
     ),
 }
 
@@ -67,7 +67,7 @@ _EXPECTED_BBOX_SLENDERNESS = {
 )
 def test_ideal_shape_code_independent_indices(name, metric, expected):
     gdf = gdf_of(_IDEAL_SHAPES[name])
-    fn = getattr(shape, metric)
+    fn = getattr(shape, {'polsbyPopper':'polsby_popper','convexHullIrregularity':'convex_hull_irregularity','inertiaCircleRatio':'inertia_circle_ratio'}[metric])
     got = fn(gdf)[0]
     assert got == pytest.approx(expected, abs=1e-3)
 
@@ -125,7 +125,7 @@ def test_convex_hull_irregularity_zero_for_convex_square(square_10):
 
 
 def test_convex_hull_irregularity_l_shape_matches_hand_computation(l_shape_notch_half):
-    """Fixed: convex_hull_irregularity = (hull_area - footprint_area) / footprint_area.
+    """Fixed: convexHullIrregularity = (hull_area - footprint_area) / footprint_area.
     For the L-shape (area=300, hull=350, see the EC8 compactness hand
     computation elsewhere), this is (350-300)/300 = 50/300."""
     assert shape.convex_hull_irregularity(l_shape_notch_half)[0] == pytest.approx(
@@ -390,14 +390,14 @@ def test_largest_convex_hull_gap_area_matches_hand_computation(
 
 
 def test_batch_call_matches_individual_calls(rect_20x10):
-    batch = shape(rect_20x10, ["EC8_compactness", "slenderness_bbox", "polsby_popper"])
+    batch = shape(rect_20x10, ["EC8_compactness", "slendernessBbox", "polsbyPopper"])
     assert batch["EC8_compactness"].iloc[0] == pytest.approx(
         shape.EC8(rect_20x10)["EC8_compactness"].iloc[0]
     )
-    assert batch["slenderness_bbox"].iloc[0] == pytest.approx(
+    assert batch["slendernessBbox"].iloc[0] == pytest.approx(
         shape.slenderness.bbox(rect_20x10)[0]
     )
-    assert batch["polsby_popper"].iloc[0] == pytest.approx(
+    assert batch["polsbyPopper"].iloc[0] == pytest.approx(
         shape.polsby_popper(rect_20x10)[0]
     )
 
@@ -617,3 +617,34 @@ def test_parallelity_angle_flags_a_skewed_quadrilateral():
     vals = np.asarray(shape.ASCE7(gdf)["ASCE7_parallelityAngle"], dtype=float)
     assert vals[0] > 5.0, vals
     assert vals[0] == pytest.approx(vals[1], abs=1e-6), vals
+
+
+def test_ntc23_height_slenderness_is_height_over_main_width():
+    """H / max(a1, a2); for a plain rectangle a1 = a2 = the short side. Limit 2.5."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    g = gpd.GeoDataFrame({"height": [10.0, 30.0]}, geometry=[box(0, 0, 10, 20), box(30, 0, 40, 10)], crs=32617)
+    out = shape.NTC23(g, height_column="height")
+    assert out["NTC23_heightSlenderness"].tolist() == pytest.approx([1.0, 3.0], abs=0.01)
+    assert out["compliance_NTC23_heightSlenderness"].tolist() == [100, 0]
+
+
+def test_ntc23_height_slenderness_uses_main_width_not_short_side_of_the_box():
+    """An L-shape 30 x 30 with 8 m wings: min(L1, L2) = 30 but max(a1, a2) ~ 8, so H / B is ~ 3.75x larger."""
+    import geopandas as gpd
+    from shapely.geometry import Polygon
+
+    L = Polygon([(0, 0), (30, 0), (30, 8), (8, 8), (8, 30), (0, 30)])
+    g = gpd.GeoDataFrame({"height": [24.0]}, geometry=[L], crs=32617)
+    h_over_b = shape.NTC23(g, height_column="height")["NTC23_heightSlenderness"].iloc[0]
+    assert h_over_b == pytest.approx(24 / 8, rel=0.05)         # B = max(a1, a2) ~ 8 m
+    assert h_over_b > 24 / 30 * 3                              # a literal min(L1, L2) = 30 would give 0.8
+
+
+def test_ntc23_height_slenderness_is_skipped_without_height():
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    g = gpd.GeoDataFrame(geometry=[box(0, 0, 10, 20)], crs=32617)
+    assert "NTC23_heightSlenderness" not in shape.NTC23(g).columns

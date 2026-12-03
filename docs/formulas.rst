@@ -4,7 +4,7 @@ Formulas
 This page gives the exact mathematical formula behind every parameter the
 package can produce, together with the source code that implements it and
 the reasoning behind each design choice. Formulas are transcribed directly
-from the implementation (not textbook restatements); the code blocks below
+from the implementation (not textbook restatements). The code blocks below
 are pulled live from the source via Sphinx's ``literalinclude``, so they
 always match the installed version of the package. Notation follows the
 source code: :math:`\varepsilon` denotes a small constant (typically
@@ -17,8 +17,7 @@ Position / contact-force pipeline (:mod:`footprint_attributes.position`)
 **Concept.** A building's seismic behaviour depends on how it is attached to
 its neighbours: an isolated building can sway freely, one confined on both
 sides is restrained but may pound against its neighbours, and one touched
-asymmetrically (e.g. only at a corner) can twist. Rather than reasoning about
-adjacency qualitatively, this module models every shared wall as if a
+asymmetrically (e.g. only at a corner) can twist. This module models every shared wall as if a
 uniform pressure pushed on it from the neighbour's side, then looks at the
 resulting force pattern: how strong it is, how much of it is opposed by
 walls on the other side (confinement), and how unevenly it is distributed around the building
@@ -55,7 +54,7 @@ given), :math:`\ell_e` the edge length, and :math:`\hat{\mathbf{n}}_e` the
 unit outward normal of the segment (perpendicular to the shared wall). Each
 building's raw force vectors are summed to a resultant.
 
-``contact_force``
+``contactForce``
 ~~~~~~~~~~~~~~~~~~
 
 .. math::
@@ -70,9 +69,9 @@ building's raw force vectors are summed to a resultant.
 where :math:`E_i` is the set of touching boundary edge segments of building
 :math:`i` and :math:`A_i` its footprint area. The per-edge force magnitude is
 proportional to *wall area* (height x length, a "virtual unit pressure"
-analogy); the resultant is normalised by :math:`\sqrt{A_i}` (confinement/
+analogy). The resultant is normalised by :math:`\sqrt{A_i}` (confinement/
 pressure per unit boundary, dimensionally like force/length). Buildings with
-no touching neighbours get ``contact_force = 0``. Classification divides
+no touching neighbours get ``contactForce = 0``. Classification divides
 ``force`` by ``height`` before comparing to thresholds, since raw force
 scales linearly with height but thresholds are calibrated for ``height = 1``.
 
@@ -86,26 +85,25 @@ scales linearly with height but thresholds are calibrated for ``height = 1``.
 
 The full ``contact_forces_df`` function above computes ``force``,
 ``confinementRatio``, ``angularAcc`` and ``angle`` together in one pass (they
-share the same per-edge force vectors), so it is quoted once here rather than
-split by column; the sections below explain each of its outputs in turn.
+share the same per-edge force vectors), so it is quoted once here. The sections below explain each of its outputs in turn.
 
 
-.. figure:: maps/contact_force.jpg
+.. figure:: maps/contactForce.jpg
    :width: 100%
    :align: center
-   :alt: ``contact_force`` on the three pilot regions (no height column, so every building has height 1)
+   :alt: ``contactForce`` on the three pilot regions (no height column, so every building has height 1)
 
-   ``contact_force`` on the three pilot regions (no height column, so every building has height 1).
+   ``contactForce`` on the three pilot regions (no height column, so every building has height 1).
 
 
 .. figure:: maps/detail_contact_forces.jpg
    :width: 100%
    :align: center
-   :alt: Close-up: the per-wall force vectors and their resultant, drawn on real buildings; fill is the resulting ``blockPosition`` class
+   :alt: Close-up: the per-wall force vectors and their resultant, drawn on real buildings. Fill is the resulting ``blockPosition`` class
 
-   Close-up: the per-wall force vectors and their resultant, drawn on real buildings; fill is the resulting ``blockPosition`` class.
+   Close-up: the per-wall force vectors and their resultant, drawn on real buildings. Fill is the resulting ``blockPosition`` class.
 
-``contact_confinementRatio``
+``contactConfinementRatio``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. math::
@@ -123,12 +121,12 @@ other forces pushing *against* this wall, clipped to
 :math:`[0, \lVert \mathbf{f}_e \rVert]`. The ratio is the share of the total
 wall force that is opposed by walls on the other side:
 
-- perpendicular walls (a corner) give 0, since each projects fully on itself;
-- several segments on the same side give 0 (their projection exceeds each
-  segment's own force and is clipped, it never goes negative);
-- two opposite walls of lengths :math:`a` and :math:`b` give
-  :math:`2\min(a, b)/(a + b)`, 1 when they are equal;
-- a building touched on three sides (a back wall plus two opposite side
+- perpendicular walls (a corner) give 0, since each projects fully on itself.
+- Several segments on the same side give 0 (their projection exceeds each
+  segment's own force and is clipped, it never goes negative).
+- Two opposite walls of lengths :math:`a` and :math:`b` give
+  :math:`2\min(a, b)/(a + b)`, 1 when they are equal.
+- A building touched on three sides (a back wall plus two opposite side
   walls) keeps the opposed share of the side walls, e.g. 0.46 for a 19 m
   back wall and 8.6 m and 7.9 m side walls.
 
@@ -141,11 +139,11 @@ walls and let an unopposed back wall hide a pair of opposite walls.
 .. figure:: maps/contact_confinement_ratio.jpg
    :width: 100%
    :align: center
-   :alt: ``contact_confinementRatio``: near 0 for buildings pushed from one side, near 1 for buildings whose shared walls face each other and cancel out, the long rows of terraced houses stand out
+   :alt: ``contactConfinementRatio``: near 0 for buildings pushed from one side, near 1 for buildings whose shared walls face each other and cancel out, the long rows of terraced houses stand out
 
-   ``contact_confinementRatio``: near 0 for buildings pushed from one side, near 1 for buildings whose shared walls face each other and cancel out, the long rows of terraced houses stand out.
+   ``contactConfinementRatio``: near 0 for buildings pushed from one side, near 1 for buildings whose shared walls face each other and cancel out, the long rows of terraced houses stand out.
 
-``contact_angularAcc``
+``contactAngularAcc``
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 For each edge, the 2-D torque of that edge's force about the building
@@ -159,7 +157,7 @@ If the edge midpoint lies closer to the centroid than
 :math:`\text{min\_dist} = \text{minRadius} \cdot \sqrt{A_i/\pi}` (a fraction
 of the equivalent-circle radius), only the sign-consistent ("conservative")
 component of that edge's torque is counted, i.e. a close-in edge's moment is
-included only if it reduces net torque magnitude rather than amplifying it.
+included only if it reduces net torque magnitude instead of amplifying it.
 The building-level moment magnitude is the minimum in absolute value across
 four such filtered accumulations:
 
@@ -173,17 +171,17 @@ four such filtered accumulations:
 
 where :math:`I_{z,i}` is the polygon's polar second moment of area about its
 own centroid. This behaves like a moment/area-normalised angular
-acceleration. It scales linearly with height (through the force magnitudes);
-classification divides by ``height`` before comparing to its threshold.
+acceleration. It scales linearly with height (through the force magnitudes).
+Classification divides by ``height`` before comparing to its threshold.
 
 .. literalinclude:: ../src/footprint_attributes/geometry.py
    :pyobject: edge_momentum
    :language: python
 
-``contact_angle``
+``contactAngle``
 ~~~~~~~~~~~~~~~~~~
 
-``contact_angle`` is the force-weighted mean deviation of each touching
+``contactAngle`` is the force-weighted mean deviation of each touching
 edge's own force from the building's resultant force.
 
 **Step 1, per-edge unfolded angle to the resultant:**
@@ -221,12 +219,12 @@ apart". With unequal perpendicular walls the resultant leans toward the
 longer one: 19 m and 8 m give 1.26, and the shorter wall must be at least
 about 20 % of the longer one to pass ``minAngle``. With three or more walls
 the value can exceed :math:`\pi/2` and no longer reads as an angle between
-walls; the confinement rule decides those cases.
+walls. The confinement rule decides those cases.
 
 .. note::
 
    **Why the angle is folded to** :math:`[0, \pi/2]` **(v1.0.0 correction).**
-   Previously, ``contact_angle`` used the unfolded :math:`\theta_e^{\text{raw}}
+   Previously, ``contactAngle`` used the unfolded :math:`\theta_e^{\text{raw}}
    \in [0, \pi]` directly. This produced invalid averages whenever a building
    was touched on two *opposite* sides by neighbours of very unequal wall
    length, e.g. a full 10 m wall on the North side and only a 3 m wall on
@@ -242,17 +240,17 @@ walls; the confinement rule decides those cases.
    Without the fold, that near-:math:`\pi` angle inflated the force-weighted
    mean by exactly as much as a genuinely perpendicular (corner-like)
    neighbour would, making "opposite, unequal walls" and "true corner"
-   indistinguishable via ``contact_angle`` alone, and buildings like this
+   indistinguishable via ``contactAngle`` alone, and buildings like this
    were misclassified as ``"corner"`` instead of ``"lateral"``/``"confined"``.
 
    Opposition/cancellation between unequal opposing forces is already
-   captured by ``contact_confinementRatio`` above. Folding
+   captured by ``contactConfinementRatio`` above. Folding
    :math:`\theta_e^{\text{raw}} \mapsto \min(\theta_e^{\text{raw}}, \pi -
    \theta_e^{\text{raw}})` treats a near-180 deg deviation the same as a
    near-0 deg one, removing the double-counting of the same cancellation
    effect across two different statistics. Only genuinely lateral spread
    (forces pointing in different, non-opposite directions, the true
-   "corner" signature) now drives ``contact_angle`` up. This is the same
+   "corner" signature) now drives ``contactAngle`` up. This is the same
    fold used by ``angle_between_0_90`` in :mod:`footprint_attributes.geometry`
    for undirected-axis comparisons (e.g. ``bearing``, and, applied twice
    to also collapse rectangle symmetry, inside
@@ -270,7 +268,7 @@ walls; the confinement rule decides those cases.
 
    Where each class sits in the space of the four contact metrics, for every building in the three pilot regions.
 
-``contact_height``
+``contactHeight``
 ~~~~~~~~~~~~~~~~~~~~
 
 .. math::
@@ -278,19 +276,19 @@ walls; the confinement rule decides those cases.
    \text{contact\_height}_i = h_i
 
 The height value used for the computation (1.0 if no height column is
-given); carried through so downstream reuse of the prefixed columns can
+given). Carried through so downstream reuse of the prefixed columns can
 undo the height scaling of ``force``/``angularAcc``.
 
 ``blockPosition``
 ~~~~~~~~~~~~~~~~~~~~~~
 
 The four numeric outputs above are combined into a single categorical label
-per building. Conceptually: no contact force means ``isolated``; enough
-force on one side means ``lateral``; if that force is also spread across
+per building. Conceptually: no contact force means ``isolated``. Enough
+force on one side means ``lateral``. If that force is also spread across
 non-opposite directions (a real corner condition, not just an unequal
-opposing pair, see the note above) it becomes ``corner``; heavy
+opposing pair, see the note above) it becomes ``corner``. Heavy
 cancellation of forces means the building is boxed in on multiple sides
-(``confined``); and any of the touching cases with a large uneven moment
+(``confined``). And any of the touching cases with a large uneven moment
 about the centroid escalates to ``torque``, the case most associated with
 torsional damage.
 
@@ -311,10 +309,10 @@ Priority order (later rules override earlier ones):
 
 1. Default: ``"isolated"``.
 2. ``"lateral"`` if :math:`\tilde{F}_i > \text{minForce}`.
-3. ``"corner"`` if currently ``"lateral"`` **and** ``contact_angle``
+3. ``"corner"`` if currently ``"lateral"`` **and** ``contactAngle``
    :math:`> \text{minAngle}`.
 4. ``"confined"`` if ``confinementRatio`` :math:`> \text{minConfinement}`
-   (default 0.2; overrides lateral/corner, so a building touched on two
+   (default 0.2, overrides lateral/corner, so a building touched on two
    opposite sides is confined whatever touches its other sides).
 5. ``"torque"`` if currently ``"corner"`` or ``"confined"`` **and**
    :math:`\tilde{a}_i > \text{minAngularAcc}`.
@@ -362,7 +360,7 @@ its bounding box, and its principal axes of inertia). The three
 code-independent indices further down give a code-agnostic summary of
 "how irregular is this shape" for comparison across regions/codes.
 
-Every code metric below is live on the pilot regions: switch "Color by" to any of them; the chart on the right shows how many buildings exceed the code limit:
+Every code metric below is live on the pilot regions: switch "Color by" to any of them. The chart on the right shows how many buildings exceed the code limit:
 
 .. raw:: html
 
@@ -371,35 +369,35 @@ Every code metric below is live on the pilot regions: switch "Color by" to any o
 Code-independent indices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**polsby_popper** (compactness):
+**polsbyPopper** (compactness):
 
 .. math::
 
    \text{polsby\_popper} = \frac{4\pi A}{P^2 + \varepsilon}
 
 :math:`A` is the area and :math:`P` the perimeter of the hole-filled
-footprint. Range :math:`(0, 1]`; 1 for a perfect circle.
+footprint. Range :math:`(0, 1]`. 1 for a perfect circle.
 
 .. literalinclude:: ../src/footprint_attributes/shape.py
    :pyobject: polsby_popper
    :language: python
 
 
-.. figure:: maps/polsby_popper.jpg
+.. figure:: maps/polsbyPopper.jpg
    :width: 100%
    :align: center
-   :alt: ``polsby_popper`` on the pilot regions (green: compact, red: elongated or jagged)
+   :alt: ``polsbyPopper`` on the pilot regions (green: compact, red: elongated or jagged)
 
-   ``polsby_popper`` on the pilot regions (green: compact, red: elongated or jagged).
+   ``polsbyPopper`` on the pilot regions (green: compact, red: elongated or jagged).
 
-**convex_hull_irregularity**:
+**convexHullIrregularity**:
 
 .. math::
 
    \text{convex\_hull\_irregularity} = \frac{A_{\text{hull}} - A}{A + \varepsilon}
 
 :math:`A` is the hole-filled footprint's area, :math:`A_{\text{hull}}` its
-convex hull's area. 0 for a convex shape; larger for deeper/larger setbacks
+convex hull's area. 0 for a convex shape. Larger for deeper/larger setbacks
 relative to the footprint's own area.
 
 .. image:: figures/compactness_1.jpg
@@ -412,22 +410,22 @@ relative to the footprint's own area.
    :language: python
 
 
-.. figure:: maps/convex_hull_irregularity.jpg
+.. figure:: maps/convexHullIrregularity.jpg
    :width: 100%
    :align: center
-   :alt: ``convex_hull_irregularity`` on the pilot regions (green: convex)
+   :alt: ``convexHullIrregularity`` on the pilot regions (green: convex)
 
-   ``convex_hull_irregularity`` on the pilot regions (green: convex).
+   ``convexHullIrregularity`` on the pilot regions (green: convex).
 
 
 .. figure:: maps/detail_convex_hull.jpg
    :width: 100%
    :align: center
-   :alt: Close-up: each footprint's convex hull (dashed) and the setback pieces ``hull − footprint`` (hatched) that ``convex_hull_irregularity``, ``EC8_compactness`` and the setback ratios are built from
+   :alt: Close-up: each footprint's convex hull (dashed) and the setback pieces ``hull − footprint`` (hatched) that ``convexHullIrregularity``, ``EC8_compactness`` and the setback ratios are built from
 
-   Close-up: each footprint's convex hull (dashed) and the setback pieces ``hull − footprint`` (hatched) that ``convex_hull_irregularity``, ``EC8_compactness`` and the setback ratios are built from.
+   Close-up: each footprint's convex hull (dashed) and the setback pieces ``hull − footprint`` (hatched) that ``convexHullIrregularity``, ``EC8_compactness`` and the setback ratios are built from.
 
-**inertia_circle_ratio**:
+**inertiaCircleRatio**:
 
 .. math::
 
@@ -435,7 +433,7 @@ relative to the footprint's own area.
    I_{z,\text{circle}} = \frac{A^2}{2\pi}
 
 :math:`I_z` is the polar second moment of area of the real (not hole-filled)
-footprint about its own centroid; :math:`I_{z,\text{circle}}` is the polar
+footprint about its own centroid. :math:`I_{z,\text{circle}}` is the polar
 moment of a circle of the same area. Range :math:`(0, 1]`, 1 for a circle
 (the circle maximises :math:`I_z` for a given area).
 
@@ -473,7 +471,7 @@ EC8 (Eurocode 8)
 All EC8 quantities use the centre-of-mass/centre-of-stiffness model and
 principal-inertia computation below, plus the Mohr's-circle worst-case
 optimisation described in *Eccentricity optimisation*. The building is
-idealised as a hollow box (uniform perimeter walls + one slab); the
+idealised as a hollow box (uniform perimeter walls + one slab). The
 eccentricity :math:`e` between its centre of mass and centre of stiffness is
 what drives torsional response under lateral (seismic) loading: the
 farther apart they are relative to the building's torsional radius, the more
@@ -490,7 +488,7 @@ the building twists instead of translating.
    :align: center
    :alt: Centre of mass (slab + walls) and centre of stiffness (walls only) under the hollow-box model, on four test shapes
 
-   Centre of mass (slab + walls) and centre of stiffness (walls only) under the hollow-box model, on four test shapes. A symmetric shape has zero eccentricity; the asymmetric L has the largest offset.
+   Centre of mass (slab + walls) and centre of stiffness (walls only) under the hollow-box model, on four test shapes. A symmetric shape has zero eccentricity. The asymmetric L has the largest offset.
 
 Torsional radius of the hollow box
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -581,7 +579,7 @@ size, because the walls have a fixed height while the slab grows with area.
    :align: center
    :alt: ``EC8_eccentricityRatio``
 
-   ``EC8_eccentricityRatio``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``EC8_eccentricityRatio``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **EC8_radiusRatio** (:math:`r_t/l_s`), limit :math:`\ge 1.0` (regular when the torsional radius is
 at least the radius of gyration, as in EN 1998-1): the worst direction is the stiffest one,
@@ -610,7 +608,7 @@ at least the radius of gyration, as in EN 1998-1): the worst direction is the st
    :align: center
    :alt: ``EC8_radiusRatio``
 
-   ``EC8_radiusRatio`` from an earlier (``legacy``) run; regenerate the map to see the current definition.
+   ``EC8_radiusRatio`` from an earlier (``legacy``) run. Regenerate the map to see the current definition.
 
 **EC8_compactness**, limit :math:`\ge 0.95`:
 
@@ -635,7 +633,7 @@ of ``hull(filled).difference(filled)``: not the sum of all setback pieces.
    :align: center
    :alt: ``EC8_compactness``
 
-   ``EC8_compactness``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``EC8_compactness``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 ASCE 7
 ~~~~~~~~
@@ -671,7 +669,7 @@ using the dominant setback piece and bounding-box directions (see
    :align: center
    :alt: ``ASCE7_setbackRatio``
 
-   ``ASCE7_setbackRatio``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``ASCE7_setbackRatio``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **ASCE7_holeRatio**: how large is the biggest interior courtyard/hole
 relative to the filled footprint, limit :math:`\le 0.25`:
@@ -697,7 +695,7 @@ area are ignored).
    :align: center
    :alt: ``ASCE7_holeRatio``: courtyards are rare in these regions, so nearly every building complies
 
-   ``ASCE7_holeRatio``: courtyards are rare in these regions, so nearly every building complies. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``ASCE7_holeRatio``: courtyards are rare in these regions, so nearly every building complies. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **ASCE7_parallelityAngle**, limit :math:`\le 5°`:
 
@@ -728,7 +726,7 @@ length-weighted:
      \min\!\bigl(\angle(\hat{d}, \hat{e}),\; 90° - \angle(\hat{d}, \hat{e})\bigr)
 
 0° means the building's edges genuinely reduce to two perpendicular
-directions (a rectangle, or any orthogonal L/T/U-shape); higher means the
+directions (a rectangle, or any orthogonal L/T/U-shape). Higher means the
 edges are mutually skewed (e.g. a trapezoidal or rhomboid footprint). This
 needs no bounding box, neighbour, block, or dataset-wide reference
 direction, unlike an earlier revision that compared each building against
@@ -754,12 +752,12 @@ docstring below for the full rationale).
    :align: center
    :alt: ``ASCE7_parallelityAngle``
 
-   ``ASCE7_parallelityAngle``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``ASCE7_parallelityAngle``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 GNDTII (Italian GNDT Level II)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The GNDT parameters need a robust definition of the building's "main
+The GNDT parameters need a definition of the building's "main
 rectangular element" that works even for very irregular plans, the
 inscribed-circle construction below finds it by inscribing the largest
 circle that fits in the footprint, then using where that circle touches the
@@ -774,8 +772,8 @@ boundary to infer the width of the solid mass around it.
 .. image:: figures/circle_step_4.jpg
    :width: 23%
 
-*Left to right: inscribe the largest circle; find its tangent points on the
-boundary; project them onto the principal axes; circumscribe the
+*Left to right: inscribe the largest circle. Find its tangent points on the
+boundary. Project them onto the principal axes. Circumscribe the
 main-element rectangle* :math:`a_1 \times a_2`.
 
 
@@ -848,7 +846,7 @@ this construction, picked per building as whichever of :math:`(L_1, a_1)` /
    :align: center
    :alt: ``GNDTII_beta1_mainShapeSlenderness`` (grade A: β1 ≥ 0
 
-   ``GNDTII_beta1_mainShapeSlenderness`` (grade A: β1 ≥ 0.8). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``GNDTII_beta1_mainShapeSlenderness`` (grade A: β1 ≥ 0.8). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **GNDTII_beta2_setbackRatio**: same formula as ``ASCE7_setbackRatio`` above,
 under a different compliance table.
@@ -863,7 +861,7 @@ under a different compliance table.
    :align: center
    :alt: ``GNDTII_beta2_setbackRatio`` (grade A: β2 ≤ 0
 
-   ``GNDTII_beta2_setbackRatio`` (grade A: β2 ≤ 0.1). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``GNDTII_beta2_setbackRatio`` (grade A: β2 ≤ 0.1). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **GNDTII_beta4_eccentricityRatio**:
 
@@ -881,7 +879,7 @@ under a different compliance table.
    :align: center
    :alt: ``GNDTII_beta4_eccentricityRatio`` (grade A: β4 ≤ 0
 
-   ``GNDTII_beta4_eccentricityRatio`` (grade A: β4 ≤ 0.2). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``GNDTII_beta4_eccentricityRatio`` (grade A: β4 ≤ 0.2). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **GNDTII_beta6_setbackSlenderness**:
 
@@ -903,15 +901,15 @@ to :math:`b`, through the setback piece's centroid.
    :align: center
    :alt: ``GNDTII_beta6_setbackSlenderness`` (grade A: β6 ≥ 0
 
-   ``GNDTII_beta6_setbackSlenderness`` (grade A: β6 ≥ 0.5). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``GNDTII_beta6_setbackSlenderness`` (grade A: β6 ≥ 0.5). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 
 .. figure:: figures/basic_lengths_gndt_ratios.png
    :width: 100%
    :align: center
-   :alt: Distribution of the three GNDT ratios built on the basic lengths, per pilot region; dashed line = grade-A boundary
+   :alt: Distribution of the three GNDT ratios built on the basic lengths, per pilot region. Dashed line = grade-A boundary
 
-   Distribution of the three GNDT ratios built on the basic lengths, per pilot region; dashed line = grade-A boundary.
+   Distribution of the three GNDT ratios built on the basic lengths, per pilot region. Dashed line = grade-A boundary.
 
 CSCR 2010 (Costa Rica)
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -936,7 +934,7 @@ in *Eccentricity optimisation* below.
    :align: center
    :alt: ``CSCR2010_eccentricityRatio`` (regular: e/l ≤ 0
 
-   ``CSCR2010_eccentricityRatio`` (regular: e/l ≤ 0.05). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``CSCR2010_eccentricityRatio`` (regular: e/l ≤ 0.05). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 NTC-23 (Mexico)
 ~~~~~~~~~~~~~~~~~
@@ -955,10 +953,10 @@ NTC-23 (Mexico)
    :align: center
    :alt: ``NTC23_setbackRatio``: same ratio as ASCE 7 against the more lenient 0
 
-   ``NTC23_setbackRatio``: same ratio as ASCE 7 against the more lenient 0.40 limit. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``NTC23_setbackRatio``: same ratio as ASCE 7 against the more lenient 0.40 limit. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **NTC23_holeRatio**: how large the hole is relative to the building's own
-cross-section through it (rather than relative to the whole footprint area,
+cross-section through it (not relative to the whole footprint area,
 as ``ASCE7_holeRatio`` does), limit :math:`\le 0.40`:
 
 .. math::
@@ -966,7 +964,7 @@ as ``ASCE7_holeRatio`` does), limit :math:`\le 0.40`:
    \text{NTC23\_holeRatio} = \max_{\text{holes}} \frac{h}{L + \varepsilon}
 
 :math:`h` is the shorter side of the hole's own minimum rotated bounding box
-(independent of the building's own axes); :math:`L` is the length of the
+(independent of the building's own axes). :math:`L` is the length of the
 intersection segment of the building's filled footprint with a line through
 the hole's centroid, drawn along the hole's own longer axis direction.
 
@@ -989,7 +987,53 @@ the hole's centroid, drawn along the hole's own longer axis direction.
    :align: center
    :alt: ``NTC23_holeRatio``
 
-   ``NTC23_holeRatio``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``NTC23_holeRatio``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
+
+**NTC23_heightSlenderness**: aspect ratio of the building, total height over its
+main-shape width, limit :math:`\le 2.5`:
+
+.. math::
+
+   \text{NTC23\_heightSlenderness} = \frac{H}{B}, \qquad B = \max(a_1, a_2)
+
+:math:`H` is the building height (your ``height_column``, default ``"height"``) and
+:math:`a_1`, :math:`a_2` the two main-shape widths of the inscribed-circle construction (GNDT-II,
+paper fig. 7) along the minimum-bounding-box axes, the same ``a1`` / ``a2`` as ``sizeA1`` / ``sizeA2`` in
+``exposure_database``. For a plain rectangle :math:`a_1 = a_2` is the short side. Without a height column the
+parameter is skipped. **Fallback:** where ``a1`` / ``a2`` are not finite or not positive (degenerate
+footprints) :math:`B` is the short side :math:`L_2` of the minimum bounding rectangle.
+
+**Which B.** NTC 2023 §9.3.6 takes :math:`B` as the smallest plan dimension of the structural system.
+That is the main-shape width :math:`a`, so :math:`B = \max(a_1, a_2)`. A wing or a setback does not
+count as the building width. For an L-shape of 30 m sides with 8 m wings :math:`B` is about 8 m.
+
+**Source.** NTC 2023 §9.3.6 (PDF p. 115 of ``10.-ntc-sismo-2023.pdf``): "relación de aspecto
+H/B igual o menor que 2.5 ... la altura total del edificio sobre el nivel de desplante, H, y la
+menor dimensión en planta del sistema estructural, B". The 2.5 limit belongs to the simplified
+soil-structure interaction method (structures below 30 m), so it is a slenderness reference the
+code gives, not a seismic regularity requirement.
+
+**Where the other norms stand** (checked against the texts in ``norms/``):
+
+- *EC8 (UNE-EN 1998-1:2018)*: §4.2.3.2(5) (PDF p. 65) limits only the **plan** slenderness,
+  "λ = Lmáx./Lmín. del edificio en planta no debe ser mayor de 4". That is ``slendernessBbox`` /
+  ``slendernessInertia`` here. EC8 has no building height-over-plan-dimension limit. Its other
+  height ratios belong to single walls (``hef/tef`` and ``l/h`` of Table 9.2, and the plan aspect
+  ratio of simple masonry buildings in §9.7.2), which cannot be computed from a footprint and a height.
+- *CSCR 2010/2014*: the only slenderness limits are wall-level (§9.7.10 wall height / thickness,
+  shear-wall segment aspect ratio 3.5 in chapter 11). §4.3.1 height regularity is about vertical
+  continuity and storey shear capacity.
+- *ASCE 7* and the *GNDT-II* manual are not in ``norms/`` as text (``Lopez_et_al_AnOverallEvaluation_1999.pdf``
+  is a scan), so no limit is implemented for them.
+- The textbook of Bazán and Meli (``Diseno_Sismico_de_Edificios``, fig. 5.13, PDF p. 173) says the
+  former Mexico City norm treats a structure as regular only if H/A does not exceed 2.5 and
+  recommends not exceeding 4: the same 2.5 as above, as a recommendation, not a code clause.
+
+The generic ``vertical=True`` slenderness (:math:`h / L_2`) stays available without a limit.
+
+.. literalinclude:: ../src/footprint_attributes/shape.py
+   :pyobject: NTC23HeightSlenderness
+   :language: python
 
 Slenderness
 ~~~~~~~~~~~~~
@@ -1019,20 +1063,20 @@ dimension for the selected method.
    :language: python
 
 
-.. figure:: maps/slenderness_inertia.jpg
+.. figure:: maps/slendernessInertia.jpg
    :width: 100%
    :align: center
-   :alt: ``slenderness_inertia`` (EC8 limit: 4
+   :alt: ``slendernessInertia`` (EC8 limit: 4
 
-   ``slenderness_inertia`` (EC8 limit: 4.0). Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``slendernessInertia`` (EC8 limit: 4.0). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 
-.. figure:: maps/slenderness_bbox.jpg
+.. figure:: maps/slendernessBbox.jpg
    :width: 100%
    :align: center
-   :alt: ``slenderness_bbox``: same limit, bounding-box dimensions
+   :alt: ``slendernessBbox``: same limit, bounding-box dimensions
 
-   ``slenderness_bbox``: same limit, bounding-box dimensions.
+   ``slendernessBbox``: same limit, bounding-box dimensions.
 
 
 .. figure:: figures/shape_metric_distributions.png
@@ -1058,7 +1102,7 @@ Both are drawn live below (bounding box and inertia axis overlays):
 
 .. raw:: html
 
-   <iframe src="_static/maps/index.html?dataset=santo_domingo&attribute=slenderness_bbox&overlays=bounding_box,inertia_axis&zoom=17.5&view=2d" width="100%" height="480" style="border:1px solid #cbd5e0;border-radius:6px;" loading="lazy"></iframe>
+   <iframe src="_static/maps/index.html?dataset=santo_domingo&attribute=slendernessBbox&overlays=bounding_box,inertia_axis&zoom=17.5&view=2d" width="100%" height="480" style="border:1px solid #cbd5e0;border-radius:6px;" loading="lazy"></iframe>
 
 **direction.inertia** (used for the ``bearing`` column and EC8-style
 eccentricity): the inertia tensor's larger eigenvalue corresponds to the
@@ -1136,8 +1180,8 @@ from the exact minimum rotated bounding rectangle (rotating calipers), with
    \; \in [-90°, 90°]
 
 Applied to :math:`\text{dir}_2`: the weak (shorter-dimension) axis.
-Clockwise from geographic North (+y in UTM); folded to :math:`\pm 90°` since
-an axis is undirected (same fold family as ``contact_angle`` and
+Clockwise from geographic North (+y in UTM). Folded to :math:`\pm 90°` since
+an axis is undirected (same fold family as ``contactAngle`` and
 ``ASCE7_parallelityAngle`` above).
 
 .. literalinclude:: ../src/footprint_attributes/geometry.py
@@ -1148,9 +1192,9 @@ an axis is undirected (same fold family as ``contact_angle`` and
 .. figure:: maps/bearing.jpg
    :width: 100%
    :align: center
-   :alt: ``bearing`` (inertia method) on the pilot regions; the colour ramp is cyclic because −90° and +90° are the same axis
+   :alt: ``bearing`` (inertia method) on the pilot regions. The colour ramp is cyclic because −90° and +90° are the same axis
 
-   ``bearing`` (inertia method) on the pilot regions; the colour ramp is cyclic because −90° and +90° are the same axis.
+   ``bearing`` (inertia method) on the pilot regions. The colour ramp is cyclic because −90° and +90° are the same axis.
 
 
 .. figure:: maps/detail_direction.jpg
@@ -1164,9 +1208,9 @@ an axis is undirected (same fold family as ``contact_angle`` and
 .. figure:: figures/direction_bbox_vs_inertia.png
    :width: 100%
    :align: center
-   :alt: ``bearing`` from the two methods, per building: most points lie on the diagonal; the off-diagonal points are irregular or near-square footprints
+   :alt: ``bearing`` from the two methods, per building: most points lie on the diagonal. The off-diagonal points are irregular or near-square footprints
 
-   ``bearing`` from the two methods, per building: most points lie on the diagonal; the off-diagonal points are irregular or near-square footprints.
+   ``bearing`` from the two methods, per building: most points lie on the diagonal. The off-diagonal points are irregular or near-square footprints.
 
 
 .. figure:: figures/direction_bearing_rose.png
@@ -1334,7 +1378,7 @@ positive.
 where :math:`b_1, b_2` are that piece's own circumscribed-rectangle extents
 along :math:`\text{dir}_1, \text{dir}_2`. The dominant piece/configuration
 per building is the one maximising :math:`\min(\text{ratio}_1,
-\text{ratio}_2)` across pieces; :math:`b` is whichever of :math:`b_1/b_2` is
+\text{ratio}_2)` across pieces. :math:`b` is whichever of :math:`b_1/b_2` is
 the binding (smaller-ratio) one, and :math:`c` is the length of the
 intersection of the solid footprint with a line through the setback piece's
 centroid, cast perpendicular to :math:`b`'s own direction. Pieces with
@@ -1355,7 +1399,7 @@ points within a tolerance of the circle are projected onto
    a_2 = \max(P \cdot \text{dir}_1) - \min(P \cdot \text{dir}_1), \qquad
    a_1 = \max(P \cdot \text{dir}_2) - \min(P \cdot \text{dir}_2)
 
-(:math:`a_1` pairs with :math:`L_1`, measured along :math:`\text{dir}_2`;
+(:math:`a_1` pairs with :math:`L_1`, measured along :math:`\text{dir}_2`,
 :math:`a_2` pairs with :math:`L_2`, measured along :math:`\text{dir}_1`). If
 there are at most two tangent points (plain rectangle case),
 :math:`a_1 = a_2 = 2r`.
@@ -1391,10 +1435,10 @@ via the parallel-axis theorem):
 
    \theta = \arccos\bigl(|\hat v_0 \cdot \hat v_1|\bigr) \in [0, \pi/2]
 
-Same :math:`[0, \pi/2]` fold family as ``contact_angle`` and ``bearing``
+Same :math:`[0, \pi/2]` fold family as ``contactAngle`` and ``bearing``
 above, applied here to compare undirected axes (a line has no inherent
-"positive" direction) rather than to remove double-counted cancellation --
-different motivation, same mechanism.
+"positive" direction), not to remove double-counted cancellation.
+The motivation differs, the mechanism is the same.
 
 .. literalinclude:: ../src/footprint_attributes/geometry.py
    :pyobject: angle_between_0_90

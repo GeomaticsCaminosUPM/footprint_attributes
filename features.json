@@ -26,19 +26,19 @@
     "compliance_NTC23_setbackRatio",
     "NTC23_holeRatio",
     "compliance_NTC23_holeRatio",
-    "polsby_popper",
-    "convex_hull_irregularity",
-    "inertia_circle_ratio",
-    "slenderness_bbox",
+    "polsbyPopper",
+    "convexHullIrregularity",
+    "inertiaCircleRatio",
+    "slendernessBbox",
     "compliance_EC8_slenderness_bbox",
-    "slenderness_inertia",
+    "slendernessInertia",
     "compliance_EC8_slenderness_inertia"
   ],
   "position": [
-    "contact_force",
-    "contact_confinementRatio",
-    "contact_angularAcc",
-    "contact_angle",
+    "contactForce",
+    "contactConfinementRatio",
+    "contactAngularAcc",
+    "contactAngle",
     "blockPosition"
   ],
   "direction": [

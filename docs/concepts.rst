@@ -46,13 +46,13 @@ much it would twist the building decide the class.
      - corner/confined, but so unevenly that the building would twist
 
 **Checked on shapes with a known answer.** One hand-built scenario per
-class; the classifier must return the scenario's own name:
+class. The classifier must return the scenario's own name:
 
 .. figure:: figures/position_scenarios.png
    :width: 100%
    :alt: Five hand-built scenarios with contact-force arrows and computed class
 
-   Thin arrows: the pressure on each shared wall; thick arrow: the
+   Thin arrows: the pressure on each shared wall. Thick arrow: the
    resultant. Every scenario is classified correctly.
 
 **On real data, the net contact force.** Every building, coloured by
@@ -65,8 +65,8 @@ scroll to zoom:
    <iframe src="_static/interactive/block_position_forces/index.html" width="100%" height="640" style="border:1px solid #cbd5e0;border-radius:6px;" loading="lazy"></iframe>
 
 **In 3-D, touring every pilot region.** The same classification extruded
-by building height, orbiting in 3-D; it moves on to the next pilot region
-every 10 seconds on its own; drag, zoom or click to take over:
+by building height, orbiting in 3-D. It moves on to the next pilot region
+every 10 seconds on its own. Drag, zoom or click to take over:
 
 .. raw:: html
 
@@ -83,7 +83,7 @@ methods find this pair of axes :math:`(L_1, \text{dir}_1, L_2, \text{dir}_2)`
 for an arbitrary footprint:
 
 - :func:`~footprint_attributes.direction.bbox`, the sides of the smallest
-  rotated rectangle that contains the footprint;
+  rotated rectangle that contains the footprint.
 - :func:`~footprint_attributes.direction.inertia`, the principal axes of
   the second moment of area: the footprint treated as a flat plate and
   balanced. It is less affected than ``bbox`` by a single protruding corner.
@@ -105,7 +105,7 @@ the resulting* ``dir1``/``dir2`` *pair.*
 axis dotted (solid arrowhead) and the inertia axis solid, so you can see
 directly where the two methods agree and where they don't. Buildings are
 coloured by bearing (a full colour wheel, one turn per 180°, since an axis
-has no front/back); it switches which method drives the colour every 5
+has no front/back). It switches which method drives the colour every 5
 seconds and moves to the next pilot region every 10:
 
 .. raw:: html
@@ -172,7 +172,7 @@ ratio is exactly 0.40) drawn under both axis conventions:
    The same, measured along the principal axes of inertia.
 
 **On real data.** :math:`L_1, L_2, a_1, a_2, b, c` drawn on every building
-under the bounding-box convention; it switches to the inertia convention
+under the bounding-box convention. It switches to the inertia convention
 every few seconds and moves to the next pilot region every 10:
 
 .. raw:: html
@@ -198,7 +198,7 @@ twist:
 
 **On real data.** The same 3-D tour as :doc:`index`'s interactive map:
 the shape index first, then each of the 15 code metrics in turn, touring
-all three pilot regions; tick the overlays to draw the convex hull,
+all three pilot regions. Tick the overlays to draw the convex hull,
 bounding box, inertia axis, basic lengths or contact-force arrows:
 
 .. raw:: html
