@@ -12,8 +12,8 @@ Outputs, all regenerated from scratch on every run:
   attribute the package computes, plus close-up "detail" maps with the
   direction / basic-length / contact-force / convex-hull constructions
   drawn on the buildings.
-- ``docs/_static/maps/`` -- the interactive MapLibre + deck.gl 3D map
-  embedded in the docs (via :func:`footprint_attributes.visualization.build_map`).
+- ``docs/_static/maps/index.html`` -- the interactive fancymaps map embedded
+  in the docs (via :func:`footprint_attributes.visualization.build_map`).
   It lives under ``_static`` because Sphinx only serves raw HTML/JS from
   its static path. Skip it with ``--skip-interactive``.
 
@@ -1573,103 +1573,17 @@ def interactive_map() -> None:
     # the same paper-style chrome from interactive/common/.
     copy_paper_ui(DOCS / "_static" / "interactive" / "common")
 
-    datasets = {
-        city: gpd.read_file(DATA / fname) for city, (_, fname) in CITIES.items()
-    }
+    datasets = {city: gpd.read_file(DATA / fname) for city, (_, fname) in CITIES.items()}
+    INTERACTIVE.mkdir(parents=True, exist_ok=True)
+    out = INTERACTIVE / "index.html"
     build_map(
         datasets,
-        INTERACTIVE,
-        labels={
-            city: label.replace("City ", "") for city, (label, _) in CITIES.items()
-        },
+        out,
+        labels={city: label.replace("City ", "") for city, (label, _) in CITIES.items()},
         default_dataset="guatemala",
-        title="Pilot regions — footprint_attributes",
+        title="Pilot regions",
     )
-    add_embed_params(INTERACTIVE / "main.js")
-    print(f"  wrote {INTERACTIVE.relative_to(ROOT)}/")
-
-
-# The docs embed the *same* viewer (one copy of its ~15 MB of data) in
-# several places, each opened on the attribute/overlays that section is
-# about, via URL parameters:
-#
-#   index.html?dataset=san_jose&attribute=blockPosition&overlays=position_arrows&zoom=17
-#
-#   dataset    guatemala | san_jose | santo_domingo
-#   attribute  any "Color by" attribute name (e.g. shape_index, EC8_compactness)
-#   overlays   comma-separated overlay ids (convex_hull, bounding_box,
-#              inertia_axis, basic_lengths, position_arrows)
-#   zoom       MapLibre zoom level (default: fit the whole dataset)
-#   view       2d to start flat (ground-level overlays are hidden by 3D
-#              extrusions at street zoom). position_arrows always starts
-#              flat: the force arrows lie on the ground. The 3D button still
-#              extrudes the buildings.
-#   tour       1 to auto-play the tour; default 1 without parameters, 0 with
-#
-# FancyFolium.deck3d's viewer has no such hook, so it is appended to the
-# generated main.js here. The anchors are asserted, so a FancyFolium change
-# that moves them fails loudly instead of silently dropping the feature.
-_EMBED_JS = """
-// ---------------------------------------------------------------------------
-// Docs embed parameters (appended by footprint_attributes'
-// docs/docs_maps_and_plots.py): ?dataset=&attribute=&overlays=&zoom=&view=&tour=
-const EMBED = (() => {
-  const keys = ["dataset", "attribute", "overlays", "zoom", "view", "tour"];
-  const any = keys.some((k) => URL_PARAMS.has(k));
-  return { any, tour: URL_PARAMS.has("tour") ? URL_PARAMS.get("tour") === "1" : !any };
-})();
-
-async function applyEmbedParams() {
-  const datasetId = URL_PARAMS.get("dataset");
-  if (datasetId && DATASETS[datasetId] && datasetId !== state.datasetId) {
-    await setDataset(datasetId, { fromShowcase: true });
-  }
-  const overlays = (URL_PARAMS.get("overlays") || "").split(",").filter((id) => id in state.overlaysActive);
-  if (overlays.length) {
-    overlays.forEach((id) => (state.overlaysActive[id] = true));
-    renderOverlayCheckboxes();
-    document.getElementById("controls-fields").classList.remove("hidden");
-    document.getElementById("controls-toggle").classList.remove("collapsed");
-  }
-  const attribute = ATTRIBUTES.find((a) => a.name === URL_PARAMS.get("attribute"));
-  if (attribute) {
-    showcaseAttributeIndex = ATTRIBUTES.indexOf(attribute);
-    setAttribute(attribute, { fromShowcase: true });
-  }
-  const zoom = parseFloat(URL_PARAMS.get("zoom"));
-  if (Number.isFinite(zoom)) map.jumpTo({ zoom });
-  if (URL_PARAMS.get("view") === "2d" || overlays.includes("position_arrows")) {
-    map.jumpTo({ pitch: 0 });
-    toggle3D(false);
-  }
-  if (EMBED.tour) startShowcase();
-  else renderLayer();
-}
-"""
-_EMBED_PATCHES = [
-    # bootstrap(): honour the parameters instead of always starting the tour
-    (
-        '  startShowcase();\n}\n\nmap.on("load"',
-        '  await applyEmbedParams();\n}\n\nmap.on("load"',
-    ),
-    # a pinned view must not drift back into the tour after 30 s idle
-    (
-        "if (resumeAfterIdle) showcaseIdleTimer = setTimeout(",
-        "if (resumeAfterIdle && EMBED.tour) showcaseIdleTimer = setTimeout(",
-    ),
-]
-
-
-def add_embed_params(main_js: Path) -> None:
-    src = main_js.read_text(encoding="utf-8")
-    for old, new in _EMBED_PATCHES:
-        if src.count(old) != 1:
-            raise RuntimeError(
-                f"{main_js}: expected exactly one {old!r} -- FancyFolium.deck3d's "
-                "template changed; update _EMBED_PATCHES in docs_maps_and_plots.py"
-            )
-        src = src.replace(old, new)
-    main_js.write_text(src + _EMBED_JS, encoding="utf-8")
+    print(f"  wrote {out.relative_to(ROOT)}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -1,25 +1,15 @@
-"""Build the recurring "one FancyFolium map, one dataset per switcher entry,
-same list of colour-by layers" comparison map every example notebook was
-hand-rolling (a ~30-80 line per-city loop of
-``background_layer``/``vector_layer`` calls + ``merge_maps``).
+"""Flat comparison map: the same list of colour-by columns for one or more footprint layers.
 
-This is the 2D, static-column FancyFolium map (folium/Leaflet) used
-alongside :func:`.maps.build_map`'s 3D MapLibre + deck.gl viewer -- the two
-are complementary, not alternatives: this one shows every layer as a flat
-choropleth with FancyFolium's own layer-control panel and popups; that one
-extrudes buildings by height and adds the auto-playing showcase tour.
+A thin helper on top of fancymaps for the case where the columns are already computed (for example by
+:func:`footprint_attributes.run`) and you only want to look at them. For the full thematic map, with norm
+charts, arrows and one topic per concept, use :func:`footprint_attributes.visualization.build_map`.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from pathlib import Path
 
 import geopandas as gpd
-
-if TYPE_CHECKING:
-    import folium
-
-_DEFAULT_STYLE = {"stroke_color": "black", "weight": 1, "fillOpacity": 0.5}
 
 
 def _default_label(dataset_id: str) -> str:
@@ -27,89 +17,65 @@ def _default_label(dataset_id: str) -> str:
 
 
 def build_comparison_map(
-    datasets: dict[str, gpd.GeoDataFrame],
-    layers: list[dict],
+    datasets: gpd.GeoDataFrame | dict[str, gpd.GeoDataFrame],
+    layers: list[dict] | list[str],
     *,
     popup_columns: list[str] | None = None,
     labels: dict[str, str] | None = None,
-    style: dict | None = None,
-    backgrounds: tuple[str, str] = ("google hybrid", "cartodb light"),
-    extra_layers: Callable[[str, gpd.GeoDataFrame, "folium.Map"], "folium.Map"]
-    | None = None,
-) -> "folium.Map":
-    """Build one FancyFolium map with a dataset switcher, each entry getting
-    the same list of colour-by layers.
+    height_column: str | None = None,
+    title: str = "Comparison",
+    basemap: str = "satellite",
+    out_html: str | Path | None = None,
+    **kwargs,
+):
+    """Flat (2D) fancymaps map with a "Color by" list and a dataset dropdown.
 
     Args:
-        datasets: ``{dataset_id: GeoDataFrame}`` -- one switcher entry each.
-        layers: One dict per "Color by" layer, each with:
-
-            - ``column``: Column to colour by.
-            - ``layer_name``: Display name in the layer control.
-            - ``categorical``: ``True`` for a discrete-category column
-              (FancyFolium picks its own swatch colours); otherwise a
-              continuous ramp, using ``cmap``/``vmin``/``vmax`` (all
-              optional -- FancyFolium falls back to its own defaults/data
-              range if omitted).
-            - ``active``: Whether this layer starts visible (default
-              ``False`` -- exactly one layer should normally have
-              ``active=True``, since these are ``overlay=False`` /
-              radio-style).
-            - ``style``: Per-layer style override (default: *style* /
-              :data:`_DEFAULT_STYLE`).
-        popup_columns: Columns shown in each feature's popup/tooltip
-            (default: every column named in *layers*).
-        labels: ``{dataset_id: switcher label}`` override (default:
-            title-cased dataset id).
-        style: Default per-feature style for layers that don't set their
-            own (default: black 1px outline, 50% fill opacity).
-        backgrounds: ``(default tile, alternate tile)`` -- both added as a
-            radio choice, default first.
-        extra_layers: Optional ``(dataset_id, gdf, m) -> m`` callback run
-            after the standard layers for each dataset, for anything
-            dataset-specific the caller wants to draw on top (e.g. force
-            arrows) that doesn't fit the flat column-list model above.
+        datasets: A GeoDataFrame, or ``{dataset_id: GeoDataFrame}`` (one dropdown entry each).
+        layers: Columns to colour by. Each item is a column name or a dict with ``column`` (and an optional
+            ``active=True`` on the one shown first). Other keys of the dict are ignored.
+        popup_columns: Columns shown when a building is clicked (default: the layer columns).
+        labels: ``{dataset_id: label}`` override (default: title-cased id).
+        height_column: Column with heights in metres, or None for flat buildings.
+        title: Title shown in the panel.
+        basemap: fancymaps basemap key.
+        out_html: Optional path of a standalone HTML copy.
+        **kwargs: Passed to ``fancymaps.map_buildings``.
 
     Returns:
-        The merged map (a single :func:`FancyFolium.merge_maps` result if
-        *datasets* has more than one entry; otherwise that one map as-is).
+        A ``fancymaps.BuildingMap``.
     """
-    import FancyFolium
+    import fancymaps as fm
 
-    style = style or _DEFAULT_STYLE
-    popup_columns = popup_columns or [layer["column"] for layer in layers]
-
-    maps = []
-    names = []
-    for dataset_id, gdf in datasets.items():
-        m = FancyFolium.background_layer(backgrounds[0])
-        m = FancyFolium.background_layer(
-            backgrounds[1], m=m, overlay=False, active=False
-        )
-
-        for layer in layers:
-            kwargs = {
-                "gdf": gdf,
-                "layer_name": layer["layer_name"],
-                "column": layer["column"],
-                "overlay": False,
-                "popup": popup_columns,
-                "active": layer.get("active", False),
-                "style": layer.get("style", style),
-                "m": m,
-            }
-            if layer.get("categorical", False):
-                kwargs["categorical"] = True
-            else:
-                for key in ("cmap", "vmin", "vmax"):
-                    if key in layer:
-                        kwargs[key] = layer[key]
-            m = FancyFolium.vector_layer(**kwargs)
-
-        if extra_layers is not None:
-            m = extra_layers(dataset_id, gdf, m)
-
-        maps.append(m)
-        names.append((labels or {}).get(dataset_id, _default_label(dataset_id)))
-
-    return FancyFolium.merge_maps(maps, names) if len(maps) > 1 else maps[0]
+    items = [{"column": x} if isinstance(x, str) else dict(x) for x in layers]
+    columns = [x["column"] for x in items]
+    start = next((x["column"] for x in items if x.get("active")), columns[0])
+    if isinstance(datasets, gpd.GeoDataFrame):
+        data = datasets
+    else:
+        data = {
+            (labels or {}).get(k, _default_label(k)): v for k, v in datasets.items()
+        }
+    first = next(iter(data.values())) if isinstance(data, dict) else data
+    present = [c for c in columns if c in first.columns]
+    topic = fm.Topic(
+        "Columns",
+        start,
+        present,
+        "2d",
+        [],
+        popup=popup_columns or present,
+        default_rasters=[],
+        description="Flat view of the selected columns.",
+    )
+    return fm.map_buildings(
+        data,
+        color_by=start,
+        height_col=height_column if height_column in first.columns else None,
+        attributes=fm.auto_attributes(first, generic=True),
+        basemap=basemap,
+        title=title,
+        out_html=out_html,
+        topics=[topic],
+        **kwargs,
+    )

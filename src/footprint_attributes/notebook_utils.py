@@ -2,7 +2,7 @@
 the core attribute-computation pipeline).
 
 Every notebook that loads one of the pilot-region files, or draws L1/L2/
-a1/a2/b/c as arrows on a plot or an interactive map, does it through the
+a1/a2/b/c as arrows on a plot or a map, does it through the
 functions here instead of redefining its own copy, keeps the notebooks
 short and guarantees all of them treat "loading a city" and "drawing a
 dimension" the same way.
@@ -30,12 +30,8 @@ from .geometry import ensure_projected
 from .viz import arrow_gdf
 
 if TYPE_CHECKING:
-    # Only needed for type hints -- both are optional, notebook-only
-    # dependencies (see the `visualization` extra in pyproject.toml) that
-    # this module otherwise imports lazily, inside the functions that use
-    # them, so importing them here unconditionally would turn them into a
-    # hard runtime dependency of the whole package.
-    import folium
+    # Only needed for type hints: matplotlib is an optional, notebook-only dependency
+    # (the `visualization` extra), so it is not imported at runtime here.
     import matplotlib.axes
 
 # Per-"kind" drawing style: whether it gets an arrowhead ("arrow") or two
@@ -43,7 +39,7 @@ if TYPE_CHECKING:
 # every line is black, and how long the end ticks are (`head_frac`, as a
 # fraction of the line's own length -- see `viz.arrow_gdf`). `mpl` is a
 # matplotlib linestyle (or dash tuple); `dashArray` is the equivalent for
-# FancyFolium/Leaflet (SVG dash pattern, in pixels).
+# SVG (dash pattern, in pixels).
 #: Each kind's pattern is chosen to be unmistakably different from every
 #: other one, not just "technically distinct" -- e.g. a1's sparse dots and
 #: c's old pattern used to both render as plain fine dots, so a1 (main-
@@ -208,55 +204,6 @@ def dimension_arrow_gdfs(
     return result
 
 
-def add_dimension_layers(
-    m: "folium.Map | None",
-    gdf: gpd.GeoDataFrame,
-    axis: dict[str, np.ndarray],
-    *,
-    method: str,
-    weight: int = 2,
-) -> "folium.Map":
-    """Add one black FancyFolium layer per L1/L2/a1/a2/b/c kind to map *m*.
-
-    Each layer is named ``"<kind> (<method>)"`` (e.g. ``"L1 (bbox)"``) and
-    starts hidden (``active=False``) so the map isn't cluttered by default;
-    toggle individual kinds on from the layer control.
-
-    Args:
-        m: Existing FancyFolium/folium map to add layers to, or ``None``
-            to start a new one.
-        gdf: The footprints these dimensions were computed for (its
-            ``crs`` is used to build the arrow layers).
-        axis: ``basic_length_axis()`` output for this axis convention.
-        method: Axis convention label used in each layer's name (e.g.
-            ``"bbox"`` or ``"inertia"``).
-        weight: Stroke width (px) for every dimension line.
-
-    Returns:
-        The map *m*, with the six new layers added.
-    """
-    import FancyFolium
-
-    for kind, arrows in dimension_arrow_gdfs(gdf, axis).items():
-        m = FancyFolium.vector_layer(
-            gdf=arrows,
-            layer_name=f"{kind} ({method})",
-            column="value",
-            color="black",
-            color_by_column=False,
-            overlay=True,
-            active=False,
-            legend=False,
-            style={
-                "stroke_color": "black",
-                "weight": weight,
-                "dashArray": ARROW_STYLE[kind]["dashArray"],
-            },
-            m=m,
-        )
-    return m
-
-
 def plot_dimension_arrows(
     ax: "matplotlib.axes.Axes", gdf: gpd.GeoDataFrame, axis: dict[str, np.ndarray]
 ) -> None:
@@ -342,56 +289,6 @@ def direction_arrow_gdfs(
             value=L2,
         ),
     }
-
-
-def add_direction_layers(
-    m: "folium.Map | None",
-    gdf: gpd.GeoDataFrame,
-    dir1: np.ndarray,
-    L1: np.ndarray,
-    dir2: np.ndarray,
-    L2: np.ndarray,
-    *,
-    method: str,
-    weight: int = 2,
-) -> "folium.Map":
-    """Add one black ``"L1 (<method>)"``/``"L2 (<method>)"`` FancyFolium layer.
-
-    Args:
-        m: Existing FancyFolium/folium map to add layers to, or ``None``
-            to start a new one.
-        gdf: The footprints these directions were computed for.
-        dir1: (N, 2) unit vectors for the L1 axis.
-        L1: (N,) lengths along ``dir1``.
-        dir2: (N, 2) unit vectors for the L2 axis.
-        L2: (N,) lengths along ``dir2``.
-        method: Axis convention label used in each layer's name (e.g.
-            ``"bbox"`` or ``"inertia"``).
-        weight: Stroke width (px) for both arrows.
-
-    Returns:
-        The map *m*, with the two new layers added.
-    """
-    import FancyFolium
-
-    for kind, arrows in direction_arrow_gdfs(gdf, dir1, L1, dir2, L2).items():
-        m = FancyFolium.vector_layer(
-            gdf=arrows,
-            layer_name=f"{kind} ({method})",
-            column="value",
-            color="black",
-            color_by_column=False,
-            overlay=True,
-            active=False,
-            legend=False,
-            style={
-                "stroke_color": "black",
-                "weight": weight,
-                "dashArray": METHOD_STYLE[method]["dashArray"],
-            },
-            m=m,
-        )
-    return m
 
 
 def plot_direction_arrows(

@@ -282,7 +282,9 @@ def optimise_ec8_walls(
     n = len(Kxx)
     if n > chunk_size:
         parts = [
-            optimise_ec8_walls(Kxx[s], Kyy[s], Kxy[s], Ktheta[s], dir1[s], e_vec[s], r_g[s], chunk_size)
+            optimise_ec8_walls(
+                Kxx[s], Kyy[s], Kxy[s], Ktheta[s], dir1[s], e_vec[s], r_g[s], chunk_size
+            )
             for s in _chunk_slices(n, chunk_size)
         ]
         return tuple(np.concatenate(arrs) for arrs in zip(*parts))
@@ -307,7 +309,9 @@ def optimise_ec8_walls(
         return _e_perp(p) ** 2 * _stiffness(p)
 
     phi = np.where(has_ecc, _maximize_periodic(_objective, n), 0.0)
-    ecc_ratio = np.where(has_ecc, _e_perp(phi) * np.sqrt(np.maximum(_stiffness(phi), 0.0) / k_th), 0.0)
+    ecc_ratio = np.where(
+        has_ecc, _e_perp(phi) * np.sqrt(np.maximum(_stiffness(phi), 0.0) / k_th), 0.0
+    )
 
     theta1 = np.arctan2(dir1[:, 1], dir1[:, 0])
     b = np.where(has_ecc, _signed_angle(dir1, e_vec), 0.0)

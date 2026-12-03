@@ -2,6 +2,11 @@
 
 ## 1.1.1
 
+- **Breaking, maps:** FancyFolium/folium and the MapLibre + deck.gl viewer are replaced by
+  [fancymaps](https://github.com/GeomaticsCaminosUPM/fancymaps). `visualization.build_map(datasets, out_html)`
+  writes one HTML file with a topic per concept, building sizes arrows, a Plots tab and a building popup.
+  The `visualization` extra now installs fancymaps. `add_dimension_layers` and `add_direction_layers`
+  are removed.
 - **Breaking, column names:** words are joined in camelCase and an underscore only separates a
   prefix from the quantity. Renamed outputs: `polsby_popper` -> `polsbyPopper`,
   `convex_hull_irregularity` -> `convexHullIrregularity`, `inertia_circle_ratio` -> `inertiaCircleRatio`,

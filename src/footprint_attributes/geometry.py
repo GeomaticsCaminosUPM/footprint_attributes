@@ -1569,7 +1569,9 @@ def floor_radius_of_gyration(
             a, b = xy[:-1], xy[1:]
             length = np.hypot(*(b - a).T)
             mid = (a + b) / 2
-            i_line[i] += np.sum(length * (((mid - cs[i]) ** 2).sum(axis=1) + length**2 / 12))
+            i_line[i] += np.sum(
+                length * (((mid - cs[i]) ** 2).sum(axis=1) + length**2 / 12)
+            )
     inertia = (i1 + i2) + area * ((slab_c - cm) ** 2).sum(axis=1)
     inertia += wall_height * (i_line + perimeter * ((cs - cm) ** 2).sum(axis=1))
     mass = area + wall_height * perimeter
@@ -1614,7 +1616,9 @@ def wall_stiffness(
             length = np.hypot(d[:, 0], d[:, 1])
             ok = length > 1e-12
             a, d, length = a[ok], d[ok], length[ok]
-            cross = a[:, 0] * d[:, 1] - a[:, 1] * d[:, 0]  # = length * perpendicular distance
+            cross = (
+                a[:, 0] * d[:, 1] - a[:, 1] * d[:, 0]
+            )  # = length * perpendicular distance
             kxx[i] += np.sum(d[:, 0] ** 2 / length)
             kyy[i] += np.sum(d[:, 1] ** 2 / length)
             kxy[i] += np.sum(d[:, 0] * d[:, 1] / length)

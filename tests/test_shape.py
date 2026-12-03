@@ -67,7 +67,14 @@ _EXPECTED_BBOX_SLENDERNESS = {
 )
 def test_ideal_shape_code_independent_indices(name, metric, expected):
     gdf = gdf_of(_IDEAL_SHAPES[name])
-    fn = getattr(shape, {'polsbyPopper':'polsby_popper','convexHullIrregularity':'convex_hull_irregularity','inertiaCircleRatio':'inertia_circle_ratio'}[metric])
+    fn = getattr(
+        shape,
+        {
+            "polsbyPopper": "polsby_popper",
+            "convexHullIrregularity": "convex_hull_irregularity",
+            "inertiaCircleRatio": "inertia_circle_ratio",
+        }[metric],
+    )
     got = fn(gdf)[0]
     assert got == pytest.approx(expected, abs=1e-3)
 
@@ -290,7 +297,9 @@ def _rect_gdf(lx, ly, angle=0.0):
     from shapely import affinity
     from shapely.geometry import box
 
-    return gpd.GeoDataFrame(geometry=[affinity.rotate(box(0, 0, lx, ly), angle)], crs=32617)
+    return gpd.GeoDataFrame(
+        geometry=[affinity.rotate(box(0, 0, lx, ly), angle)], crs=32617
+    )
 
 
 def _rect_ratio_closed_form(lx, ly, h=3.0):
@@ -298,7 +307,9 @@ def _rect_ratio_closed_form(lx, ly, h=3.0):
     area, perim = lx * ly, 2 * (lx + ly)
     rt2 = min(lx, ly) * (lx + ly) / 4  # torsional radius^2 in the stiffest direction
     i_slab = area * (lx**2 + ly**2) / 12  # polar moment of the slab about its centroid
-    i_walls = h * (lx * ly * (lx + ly) / 2 + (lx**3 + ly**3) / 6)  # boundary line, same centre
+    i_walls = h * (
+        lx * ly * (lx + ly) / 2 + (lx**3 + ly**3) / 6
+    )  # boundary line, same centre
     ls2 = (i_slab + i_walls) / (area + h * perim)
     return (rt2 / ls2) ** 0.5
 
@@ -308,7 +319,9 @@ def _rect_ratio_closed_form(lx, ly, h=3.0):
 def test_ec8_radius_ratio_rectangle_closed_form(lx, ly, angle):
     """r_t^2 = min(Lx,Ly)(Lx+Ly)/4 from the walls; l_s^2 from the slab + walls mass about the CM."""
     out = shape.EC8(_rect_gdf(lx, ly, angle))
-    assert out["EC8_radiusRatio"].iloc[0] == pytest.approx(_rect_ratio_closed_form(lx, ly), rel=1e-6)
+    assert out["EC8_radiusRatio"].iloc[0] == pytest.approx(
+        _rect_ratio_closed_form(lx, ly), rel=1e-6
+    )
 
 
 @pytest.mark.parametrize("lx,ly", [(10, 10), (20, 10)])
@@ -327,7 +340,10 @@ def test_ec8_radius_ratio_scale_invariant_without_wall_mass(l_shape_notch_half):
     geom = l_shape_notch_half.geometry.iloc[0]
     values = [
         shape.EC8(
-            gpd.GeoDataFrame(geometry=[affinity.scale(geom, s, s, origin=(0, 0))], crs=32617), wall_height=0.0
+            gpd.GeoDataFrame(
+                geometry=[affinity.scale(geom, s, s, origin=(0, 0))], crs=32617
+            ),
+            wall_height=0.0,
         )["EC8_radiusRatio"].iloc[0]
         for s in (0.5, 1.0, 4.0)
     ]
@@ -624,9 +640,15 @@ def test_ntc23_height_slenderness_is_height_over_main_width():
     import geopandas as gpd
     from shapely.geometry import box
 
-    g = gpd.GeoDataFrame({"height": [10.0, 30.0]}, geometry=[box(0, 0, 10, 20), box(30, 0, 40, 10)], crs=32617)
+    g = gpd.GeoDataFrame(
+        {"height": [10.0, 30.0]},
+        geometry=[box(0, 0, 10, 20), box(30, 0, 40, 10)],
+        crs=32617,
+    )
     out = shape.NTC23(g, height_column="height")
-    assert out["NTC23_heightSlenderness"].tolist() == pytest.approx([1.0, 3.0], abs=0.01)
+    assert out["NTC23_heightSlenderness"].tolist() == pytest.approx(
+        [1.0, 3.0], abs=0.01
+    )
     assert out["compliance_NTC23_heightSlenderness"].tolist() == [100, 0]
 
 
@@ -638,8 +660,8 @@ def test_ntc23_height_slenderness_uses_main_width_not_short_side_of_the_box():
     L = Polygon([(0, 0), (30, 0), (30, 8), (8, 8), (8, 30), (0, 30)])
     g = gpd.GeoDataFrame({"height": [24.0]}, geometry=[L], crs=32617)
     h_over_b = shape.NTC23(g, height_column="height")["NTC23_heightSlenderness"].iloc[0]
-    assert h_over_b == pytest.approx(24 / 8, rel=0.05)         # B = max(a1, a2) ~ 8 m
-    assert h_over_b > 24 / 30 * 3                              # a literal min(L1, L2) = 30 would give 0.8
+    assert h_over_b == pytest.approx(24 / 8, rel=0.05)  # B = max(a1, a2) ~ 8 m
+    assert h_over_b > 24 / 30 * 3  # a literal min(L1, L2) = 30 would give 0.8
 
 
 def test_ntc23_height_slenderness_is_skipped_without_height():

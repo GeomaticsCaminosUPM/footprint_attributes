@@ -165,7 +165,7 @@ Quick start
 
 .. code-block:: bash
 
-   pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.1"
+   pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.0.0"
 
 .. code-block:: python
 
@@ -183,26 +183,14 @@ See :doc:`installation` and :doc:`api/index` for more.
 Interactive map
 ---------------
 
-The same attributes for every building in one client-side 3D map. It opens
-in an auto-playing tour (block position, the shape index, then each of
-the 15 shape metrics) with the camera orbiting. Drag, zoom or click to
-take over; tick the overlays to draw the convex hull, bounding box, inertia
-axis, basic lengths or contact-force arrows on the buildings (see
-:doc:`examples` for details):
+The same attributes for every building in one map built with fancymaps.
+Pick a topic (block position, shape norms, building sizes, eccentricity,
+slenderness), switch the dataset, and open the Plots tab for the norm charts.
+See :doc:`examples` for details:
 
 .. raw:: html
 
    <iframe src="_static/maps/index.html" width="100%" height="640" style="border:1px solid #111;" loading="lazy"></iframe>
-
-.. image:: figures/interactive_map_shape_index.jpg
-   :width: 32%
-.. image:: figures/interactive_map_ec8_eccentricity.jpg
-   :width: 32%
-.. image:: figures/interactive_map_overlays.jpg
-   :width: 32%
-
-*Left to right: the shape index, a norm-based metric with its exceedance
-chart, and all five geometry overlays enabled.*
 
 .. toctree::
    :maxdepth: 2

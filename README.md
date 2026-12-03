@@ -174,12 +174,12 @@ Columns are `{NORM}_{param}` (`EC8_radiusRatio`, `GNDTII_beta2_setbackRatio`), `
 Pinned to the [v1.1.0 release](https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.1.0):
 
 ```bash
-pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.1"
+pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.0.0"
 ```
 
 Dependencies: `geopandas`, `shapely>=2.0`, `numpy`, `pandas`, `scipy`, `scikit-learn`, `statsmodels`, `tabulate`.
 
-The `visualization` extra (`pip install "footprint-attributes[visualization]"`) adds what `footprint_attributes.visualization` needs for the [interactive map](#interactive-map) and the example notebooks' maps.
+The `visualization` extra (`pip install "footprint-attributes[visualization]"`) installs fancymaps, which `footprint_attributes.visualization` needs for the [interactive map](#interactive-map) and the example notebooks' maps.
 
 ---
 
@@ -218,21 +218,15 @@ The [`examples/`](examples/) notebooks walk through every module on the real pil
 
 ## Interactive map
 
-`footprint_attributes.visualization.build_map` builds a self-contained MapLibre + deck.gl 3D map. It shows one dataset per region, coloured by block position, the shape index or any of the 15 shape metrics. It has an auto-playing tour and overlays for the convex hull, bounding box, inertia axis, basic lengths and contact-force arrows. Try it live [in the docs](https://geomaticscaminosupm.github.io/footprint_attributes/examples.html#interactive-map).
+`footprint_attributes.visualization.build_map` builds a self-contained map with [fancymaps](https://github.com/GeomaticsCaminosUPM/fancymaps). Each topic shows one concept: block position, shape norms, building sizes with L1/L2/a1/a2/b/c arrows, eccentricity and slenderness, with a Plots tab for the norm charts. Try it live [in the docs](https://geomaticscaminosupm.github.io/footprint_attributes/examples.html#interactive-map).
 
 ```python
 import geopandas as gpd
 from footprint_attributes.visualization import build_map
 
 datasets = {"guatemala": gpd.read_file("guatemala_pilot_region.gpkg")}
-build_map(datasets, "output/map")
-# then: python -m http.server --directory output/map
+build_map(datasets, "output/map.html")
 ```
-
-<p align="center">
-  <img src="docs/figures/interactive_map_shape_index.jpg" width="48%" alt="Interactive map colored by shape index"/>&nbsp;&nbsp;
-  <img src="docs/figures/interactive_map_overlays.jpg" width="48%" alt="Interactive map with all five geometry overlays enabled"/>
-</p>
 
 ---
 

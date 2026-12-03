@@ -144,7 +144,9 @@ class Parameter:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _ec8_ratios(gdf, I1, dir1, I2, model: str = "walls", wall_height: float = EC8_WALL_HEIGHT):
+def _ec8_ratios(
+    gdf, I1, dir1, I2, model: str = "walls", wall_height: float = EC8_WALL_HEIGHT
+):
     """``(ecc_ratio, radius_ratio, x_opt, b)`` of EC8 for ``gdf`` under the chosen stiffness model.
 
     ``"walls"`` (default) uses the hollow-box model: perimeter-wall stiffness for ``r`` and the
@@ -194,7 +196,14 @@ class EC8EccentricityRatio(Parameter):
     ) -> list:
         """Compute this parameter's values for each building; see the class docstring for the formula."""
         gdf = ensure_projected(to_gdf(gdf))
-        ecc_ratio, _, _, _ = _ec8_ratios(gdf, I1, dir1, I2, kwargs.get("ec8_model", "walls"), kwargs.get("wall_height", EC8_WALL_HEIGHT))
+        ecc_ratio, _, _, _ = _ec8_ratios(
+            gdf,
+            I1,
+            dir1,
+            I2,
+            kwargs.get("ec8_model", "walls"),
+            kwargs.get("wall_height", EC8_WALL_HEIGHT),
+        )
         return list(ecc_ratio)
 
 
@@ -227,7 +236,14 @@ class EC8RadiusRatio(Parameter):
     ) -> list:
         """Compute this parameter's values for each building; see the class docstring for the formula."""
         gdf = ensure_projected(to_gdf(gdf))
-        _, rad_ratio, _, _ = _ec8_ratios(gdf, I1, dir1, I2, kwargs.get("ec8_model", "walls"), kwargs.get("wall_height", EC8_WALL_HEIGHT))
+        _, rad_ratio, _, _ = _ec8_ratios(
+            gdf,
+            I1,
+            dir1,
+            I2,
+            kwargs.get("ec8_model", "walls"),
+            kwargs.get("wall_height", EC8_WALL_HEIGHT),
+        )
         return list(rad_ratio)
 
 
@@ -996,7 +1012,9 @@ class NTC23HeightSlenderness(Parameter):
         if _a_lengths is None:
             a1, a2, _ = main_element_a_lengths_batch(gdf, dir1, dir2)
             _a_lengths = (np.asarray(a1, float), np.asarray(a2, float))
-        a = np.fmax(_a_lengths[0], _a_lengths[1])  # fmax ignores a NaN in one of the two
+        a = np.fmax(
+            _a_lengths[0], _a_lengths[1]
+        )  # fmax ignores a NaN in one of the two
         width = np.where(np.isfinite(a) & (a > 1e-9), a, np.asarray(L2, float))
         heights = gdf[col].astype(float).values
         return [h / w if w > 1e-12 else float("nan") for h, w in zip(heights, width)]
@@ -1069,9 +1087,10 @@ class NormAggregate:
             ):
                 continue
 
-            if getattr(param_obj, "requires_height", False) and (
-                kwargs.get("height_column") or "height"
-            ) not in result.columns:
+            if (
+                getattr(param_obj, "requires_height", False)
+                and (kwargs.get("height_column") or "height") not in result.columns
+            ):
                 continue  # no height column: height-dependent parameters are skipped
 
             if col_name not in result.columns:

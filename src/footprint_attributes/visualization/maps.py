@@ -1,16 +1,12 @@
-"""Build the interactive 3D pilot-region map -- one dataset per pilot
-region, colored by block position, shape index, or any of the 15 raw
-shape/plan-irregularity metrics, with optional convex-hull / bounding-box /
-inertia-axis / basic-length / contact-force-arrow overlays.
+"""Interactive thematic map of footprint attributes (fancymaps).
 
-This module only supplies footprint-specific data (which columns, their
-norm limits/colors, the overlay geometry) and delegates the actual 3D
-MapLibre + deck.gl page to :mod:`FancyFolium.deck3d`, a reusable engine
-that knows nothing about seismic codes or footprints. Needs the ``visualization``
-extra (``pip install "footprint-attributes[visualization]"``).
+:func:`build_map` computes the shape indices, block position, plan sizes and arrows of one or more footprint
+layers (:mod:`.thematic`) and shows them in a single self-contained fancymaps page: one Topic per concept
+(Block position, Building sizes, Direction, one Shape topic per norm, Eccentricity, Slenderness), norm charts
+with the limit of each parameter in the Plots tab, a separate building popup and satellite or Esri basemaps.
+Needs the ``visualization`` extra (``pip install "footprint-attributes[visualization]"``).
 
-See ``examples/generate_interactive_map.py`` for a full worked example
-against this package's own pilot-region datasets.
+The constants below (norm table, position colours, shape-index categories) are also used by the docs figures.
 """
 
 from __future__ import annotations
@@ -20,10 +16,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 
-from . import overlays as _overlays
 from . import style as _style
-from ..position import position
-from ..shape import shape
 
 #: The 15 raw, physical-unit shape/plan-irregularity metrics shown by the
 #: map, plus each one's code limit/direction/unit -- mirrors
@@ -170,16 +163,6 @@ _NORM_SPECS = [
 SHAPE_COLUMNS = [name for name, *_ in _NORM_SPECS if not name.startswith("slenderness")]
 SLENDERNESS_COLUMNS = ["slendernessBbox", "slendernessInertia"]
 
-#: Overlay ids the map's "Overlays" checkboxes expect a matching
-#: ``overlays/<id>.geojson`` file for -- see :mod:`.overlays`.
-OVERLAY_IDS = [
-    "convex_hull",
-    "bounding_box",
-    "inertia_axis",
-    "basic_lengths",
-    "position_arrows",
-]
-
 #: Block position colors: the structural-system paper's (see :mod:`.style`),
 #: so the maps, docs figures and paper read the same.
 _POSITION_COLORS = dict(_style.POSITION_COLORS)
@@ -200,178 +183,100 @@ _FSI_LABELS = {
     "slenderness": "Irregular: slenderness",
 }
 
-_OVERLAY_STYLE = {
-    "convex_hull": ("Convex hull", "#4299e1", "polygon"),
-    "bounding_box": ("Bounding box", "#e2a33f", "polygon"),
-    "inertia_axis": ("Inertia axis", "#e2938a", "line"),
-    "basic_lengths": ("Building lengths (L1/L2/a1/a2/b/c)", "#111111", "line"),
-    "position_arrows": ("Position force arrows", _style.INK, "line"),
-}
-
 
 def _default_label(dataset_id: str) -> str:
     return dataset_id.replace("_", " ").title()
 
 
-def _prepare_gdf(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    gdf = gdf.copy()
-    if "id" not in gdf.columns:
-        gdf["id"] = gdf.index.astype(str)
-    return gdf
+def _shape_index(result) -> np.ndarray:
+    """The 4-category shape index (see :func:`.thematic.shape_index`)."""
+    from .thematic import shape_index
+
+    return shape_index(result)
 
 
-def _shape_index(result: gpd.GeoDataFrame) -> np.ndarray:
-    """The 4-category shape index shown on the map: start "regular",
-    eccentricity ratio > 0.3 -> "eccentricity", setback ratio > 0.2 ->
-    "shape" (overrides eccentricity), slenderness > 4.0 -> "slenderness"
-    (overrides everything) -- so slenderness always wins if triggered
-    (worst), eccentricity is overridden by either of the other two
-    (mildest). Matches the paper's own analysis notebooks' exact
-    thresholds/override order.
-    """
-    key = np.full(len(result), "regular", dtype=object)
-    key[result["EC8_eccentricityRatio"] > 0.3] = "eccentricity"
-    key[result["ASCE7_setbackRatio"] > 0.2] = "shape"
-    key[result["slendernessInertia"] > 4.0] = "slenderness"
-    return key
+def _arrange(datasets, labels, default_dataset):
+    """``{label: gdf}`` with the default dataset first (the map opens on the first one)."""
+    if isinstance(datasets, gpd.GeoDataFrame):
+        return {"Footprints": datasets}
+    ids = list(datasets)
+    if default_dataset in datasets:
+        ids = [default_dataset] + [i for i in ids if i != default_dataset]
+    return {(labels or {}).get(i, _default_label(i)): datasets[i] for i in ids}
 
 
 def build_map(
-    datasets: dict[str, gpd.GeoDataFrame],
-    output_dir: str | Path,
+    datasets: gpd.GeoDataFrame | dict[str, gpd.GeoDataFrame],
+    out_html: str | Path | None = None,
     *,
+    height_column: str | None = "height",
     labels: dict[str, str] | None = None,
     default_dataset: str | None = None,
-    title: str = "Pilot regions",
-    with_overlays: bool = True,
-) -> None:
-    """Build the interactive map for one or more footprint datasets.
+    title: str = "Footprint attributes",
+    topics: str | list = "auto",
+    basemap: str = "satellite",
+    arrows: bool = True,
+    **kwargs,
+):
+    """Interactive map of the footprint attributes of one or more layers.
 
-    Computes every column the map can color by (the geometric relative
-    position via :func:`~footprint_attributes.position.position`, the 15
-    shape/plan-irregularity metrics + slenderness via
-    :func:`~footprint_attributes.shape.shape`, and the shape index derived
-    from 3 of those) plus, unless *with_overlays* is ``False``, the five
-    geometry overlays (convex hull, bounding box, inertia axis, basic
-    lengths, contact-force resultant -- see :mod:`.overlays`), then calls
-    :func:`FancyFolium.deck3d.build_interactive_map` to render the page.
-
-    Serve ``output_dir`` over HTTP (``python -m http.server``) -- the page
-    loads its data via ``fetch()``, which ``file://`` does not allow.
+    Computes every column the map shows (see :func:`.thematic.map_columns`) and opens a fancymaps page with
+    one Topic per concept. Buildings are extruded when ``height_column`` has values, otherwise flat.
 
     Args:
-        datasets: Mapping of dataset id -> footprint GeoDataFrame. Each
-            must have a ``height`` column (metres) for the 3D extrusion
-            and, ideally, an ``id`` column (used as the building's stable
-            identifier; falls back to the row index).
-        output_dir: Directory to write the map into (created if missing).
-        labels: Optional ``{dataset_id: display label}`` override (default:
-            title-cased dataset id, e.g. ``"san_jose"`` -> ``"San Jose"``).
-        default_dataset: Dataset id shown on first load (default: the
-            first key of *datasets*).
-        title: Browser tab title.
-        with_overlays: Whether to compute and write the five geometry
-            overlays. Set ``False`` to skip the extra computation when you
-            only need the colored buildings.
+        datasets: A footprint GeoDataFrame, or ``{dataset_id: GeoDataFrame}`` for a dataset dropdown.
+        out_html: Optional path of a standalone HTML copy.
+        height_column: Column with heights in metres, or None for flat buildings.
+        labels: ``{dataset_id: display label}`` (default: title-cased id).
+        default_dataset: Dataset shown first (default: the first one).
+        title: Title shown in the panel.
+        topics: ``"auto"`` for :func:`.thematic.thematic_topics`, a list of ``fancymaps.Topic`` or None for none.
+        basemap: fancymaps basemap key (default ``"satellite"``).
+        arrows: Draw the plan-dimension, axis and contact-force arrows (needs a few extra seconds).
+        **kwargs: Passed to ``fancymaps.map_buildings`` (``terrain``, ``pitch``, ``tour``...).
+
+    Returns:
+        A ``fancymaps.BuildingMap`` (displays inline in a notebook).
     """
     try:
-        from FancyFolium.deck3d import (
-            CategoricalAttribute,
-            NormAttribute,
-            OverlayDef,
-            build_interactive_map,
-        )
+        import fancymaps as fm
     except ImportError as exc:
         raise ImportError(
-            'footprint_attributes.visualization requires the "vis" extra: '
-            'pip install "footprint-attributes[visualization]"'
+            'footprint_attributes.visualization needs fancymaps: pip install "footprint-attributes[visualization]"'
         ) from exc
+    from .thematic import map_columns, thematic_topics
 
-    prepared = {name: _prepare_gdf(gdf) for name, gdf in datasets.items()}
-    map_data: dict[str, gpd.GeoDataFrame] = {}
-    overlay_data: dict[str, dict[str, gpd.GeoDataFrame]] = {}
-
-    for dataset_id, gdf in prepared.items():
-        result = shape(gdf, columns=[*SHAPE_COLUMNS, *SLENDERNESS_COLUMNS])
-        result["id"] = gdf["id"].values
-        if "height" in gdf.columns:
-            result["height"] = gdf["height"].values
-        result["blockPosition"] = position(gdf)["blockPosition"].values
-        result["shape_index"] = _shape_index(result)
-        map_data[dataset_id] = result.set_geometry(gdf.geometry.values, crs=gdf.crs)
-
-        if with_overlays:
-            height_col = "height" if "height" in gdf.columns else None
-            overlay_data[dataset_id] = _overlays.build_overlays(
-                gdf, height_column=height_col
+    named = _arrange(datasets, labels, default_dataset)
+    data = {
+        name: map_columns(gdf, height_column, arrows=arrows)
+        for name, gdf in named.items()
+    }
+    first = next(iter(data.values()))
+    attributes = fm.auto_attributes(first, generic=True)
+    if "shapeIndex" in first.columns:
+        attributes.append(
+            fm.CategoricalAttribute(
+                "shapeIndex", "Shape index", _FSI_COLORS, _FSI_ORDER, _FSI_LABELS
             )
-
-    attributes = [
-        CategoricalAttribute(
-            "blockPosition",
-            "Block position",
-            _POSITION_COLORS,
-            _POSITION_ORDER,
-            _POSITION_LABELS,
-        ),
-        CategoricalAttribute(
-            "shape_index", "Shape index", _FSI_COLORS, _FSI_ORDER, _FSI_LABELS
-        ),
-        *(
-            NormAttribute(
-                name,
-                label,
-                limit,
-                worse_is_high=worse_is_high,
-                unit=unit,
-                criteria=criteria,
-                family=family,
-            )
-            for name, label, limit, worse_is_high, unit, criteria, family in _NORM_SPECS
-        ),
-    ]
-    overlay_defs = (
-        [OverlayDef(oid, *_OVERLAY_STYLE[oid]) for oid in OVERLAY_IDS]
-        if with_overlays
-        else []
-    )
-
-    build_interactive_map(
-        map_data,
-        attributes,
-        output_dir,
-        overlays=overlay_data,
-        overlay_defs=overlay_defs,
-        labels=labels,
-        default_dataset=default_dataset,
+        )
+    if topics == "auto":
+        topics = thematic_topics(first)
+    kwargs.setdefault("all_columns", True)
+    return fm.map_buildings(
+        data if len(data) > 1 else first,
+        height_col=height_column if height_column in first.columns else None,
+        attributes=attributes,
+        basemap=basemap,
         title=title,
+        out_html=out_html,
+        topics=topics or None,
+        **kwargs,
     )
-    apply_paper_ui(output_dir)
 
 
-#: The shared map chrome (paper-style panels, basemap selector, button row,
-#: presentation mode): ``paper_ui.css`` and ``paper_ui.js``.
+#: Shared map chrome (``paper_ui.css`` and ``paper_ui.js``) used by the hand-written docs maps.
 WEB_DIR = Path(__file__).resolve().parent / "web"
 WEB_ASSETS = ("paper_ui.css", "paper_ui.js")
-#: Exact library versions the pages load (as the paper's map does).
-MAPLIBRE_VERSION = "4.7.1"
-DECKGL_VERSION = "9.4.1"
-
-_PAGE_PATCHES = [
-    (
-        "https://unpkg.com/maplibre-gl@4/",
-        f"https://unpkg.com/maplibre-gl@{MAPLIBRE_VERSION}/",
-    ),
-    ("https://unpkg.com/deck.gl@9/", f"https://unpkg.com/deck.gl@{DECKGL_VERSION}/"),
-    (
-        '<link rel="stylesheet" href="style.css" />',
-        '<link rel="stylesheet" href="paper_ui.css" />',
-    ),
-    (
-        '<script type="module" src="main.js"></script>',
-        '<script src="paper_ui.js"></script>\n    <script type="module" src="main.js"></script>',
-    ),
-]
 
 
 def copy_paper_ui(dest: str | Path) -> None:
@@ -380,31 +285,3 @@ def copy_paper_ui(dest: str | Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for name in WEB_ASSETS:
         (dest / name).write_bytes((WEB_DIR / name).read_bytes())
-
-
-def apply_paper_ui(output_dir: str | Path) -> None:
-    """Restyle a page written by :func:`FancyFolium.deck3d.build_interactive_map`
-    in the look of the structural-system paper's web map: white panels,
-    light/dark/satellite basemap, one row of map buttons, presentation mode
-    and pinned library versions. Rewrites ``index.html`` and replaces the
-    template's ``style.css`` by ``paper_ui.css``.
-
-    Raises:
-        RuntimeError: If the template changed and an anchor is missing, so
-            a FancyFolium update fails loudly instead of half-applying.
-    """
-    output_dir = Path(output_dir)
-    index = output_dir / "index.html"
-    html = index.read_text(encoding="utf-8")
-    for old, new in _PAGE_PATCHES:
-        if new in html:
-            continue
-        if old not in html:
-            raise RuntimeError(
-                f"{index}: {old!r} not found -- FancyFolium.deck3d's template "
-                "changed; update _PAGE_PATCHES in footprint_attributes.visualization.maps"
-            )
-        html = html.replace(old, new)
-    index.write_text(html, encoding="utf-8")
-    copy_paper_ui(output_dir)
-    (output_dir / "style.css").unlink(missing_ok=True)

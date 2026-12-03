@@ -4,8 +4,7 @@ attribute-computation pipeline).
 The one function here, :func:`arrow_gdf`, turns a set of 2-D vectors (e.g.
 a building's principal axis, a contact force, a resultant) into a
 GeoDataFrame of arrow-shaped ``MultiLineString`` geometries (a shaft plus a
-two-line arrowhead) that can be handed straight to ``FancyFolium.vector_layer``
-so the vectors show up as literal arrows on a map.
+two-line arrowhead) for drawing with matplotlib or any GIS layer, so the vectors show up as literal arrows.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ def arrow_gdf(
     arrowhead at its tip (``caps="arrow"``) or a short perpendicular tick
     mark ("|") at *both* ends (``caps="bar"``, like a drafting dimension
     line). Either renders as more than a plain line once styled with
-    ``FancyFolium.vector_layer``.
+    ``geopandas.GeoDataFrame.plot``.
 
     Args:
         anchors: ``(N, 2)`` array-like of (x, y) anchor points.

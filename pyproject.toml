@@ -33,11 +33,9 @@ docs = [
 # extra so `pip install .[visualization]` works for non-uv consumers. Keep
 # the two lists in sync by hand if either changes. Covers both this
 # package's own footprint_attributes.visualization (the interactive
-# MapLibre + deck.gl pilot-region map, via FancyFolium.deck3d) and the
-# example notebooks' FancyFolium/matplotlib static maps (notebook_utils.py,
-# viz.py).
+# fancymaps thematic map) and the example notebooks' matplotlib figures
+# (notebook_utils.py, viz.py).
 visualization = [
-    "folium>=0.20.0",
     "ipykernel>=6.31.0",
     "jupyter>=1.1.1",
     "jupyter-server>=2.20.0",
@@ -45,7 +43,7 @@ visualization = [
     "matplotlib>=3.9.4",
     "nbconvert>=7.17.1",
     "pillow>=12.2.0",
-    "fancyfolium[deck3d]",
+    "fancymaps @ git+https://github.com/GeomaticsCaminosUPM/fancymaps",
 ]
 
 [build-system]
@@ -55,12 +53,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/footprint_attributes"]
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.uv.sources]
-# Pinned to the FancyFolium commit that adds the deck3d engine the
-# `visualization` extra needs (swap for a v1.1.0 tag once cut). For local
-# development against a sibling checkout, temporarily use:
-#   fancyfolium = { path = "../FancyFolium", editable = true }
-fancyfolium = { git = "https://github.com/GeomaticsCaminosUPM/FancyFolium.git", rev = "9cebbdb138943d2477d77cc641c3fb00e0a8b04d" }
+# Local development against the sibling checkout. CI and the docs build use `--no-sources`.
+fancymaps = { path = "../fancymaps", editable = true }
 
 [dependency-groups]
 dev = [
@@ -76,7 +74,6 @@ docs = [
     "furo>=2024.8.6",
 ]
 visualization = [
-    "folium>=0.20.0",
     "ipykernel>=6.31.0",
     "jupyter>=1.1.1",
     "jupyter-server>=2.20.0",
@@ -84,7 +81,7 @@ visualization = [
     "matplotlib>=3.9.4",
     "nbconvert>=7.17.1",
     "pillow>=12.2.0",
-    "fancyfolium[deck3d]",
+    "fancymaps",
 ]
 
 [tool.uv]
