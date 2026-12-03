@@ -1,7 +1,31 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
+- New documentation page *Naming conventions* (`docs/naming.rst`): column patterns, value ranges, `config["columns"]` entries and options.
+
+Changes the values of `EC8_radiusRatio`, `EC8_eccentricityRatio` and their `compliance_*`
+columns. Recompute stored EC8 features when upgrading.
+
+- **Breaking:** the EC8 torsional radius is now a length. The old proxy `r_t = sqrt(I_t / I_j)`
+  divided two area moments (both in m^4), so `r_t` had no length units while `r_g` is in metres:
+  `EC8_radiusRatio` fell like 1 / plan size (a square gave 0.69, 0.35, 0.17 and 0.09 at 5, 10, 20
+  and 40 m) and the eccentricity ratio was not consistent either. Now, in the hollow-box model
+  (slab and 3 m perimeter walls of the same thickness):
+  - `r_t = sqrt(K_theta / K)` from the perimeter-wall stiffness (stiffness proportional to wall
+    length, a wall only resists forces along itself, centre of stiffness = boundary centroid);
+  - `l_s` is the radius of gyration of the floor mass (slab + walls) about the centre of mass;
+  - `EC8_radiusRatio = min over directions of r(u) / l_s`, regular when **>= 1** as in EN 1998-1
+    (`EC8_LIMITS` and the docs agree now);
+  - `EC8_eccentricityRatio = max over directions of |e x u| / r(u)`, regular when <= 0.30.
+  For a rectangle the code reproduces the closed forms (see the Formulas page).
+- `shape.EC8(gdf, ec8_model="legacy")` reproduces the old values; `wall_height` (default 3 m)
+  sets the storey height of the mass model.
+- New `geometry.wall_stiffness`, `geometry.floor_radius_of_gyration` and
+  `eccentricity.optimise_ec8_walls`; `direction.eccentricity.EC8` uses the same model.
+- The example notebooks install `footprint-attributes` at `v1.1.1` (they pinned `v1.0.0`).
+- The static documentation maps use the Esri light-gray basemap instead of OpenStreetMap tiles
+  (`docs/docs_maps_and_plots.py`), and the EC8 radius ratio map and exceedance chart say "r_t / l_s >= 1.00".
 - License changed from GPL-3.0-or-later to the European Union Public Licence
   v1.2 (EUPL-1.2), the license of the other repositories of the project.
 

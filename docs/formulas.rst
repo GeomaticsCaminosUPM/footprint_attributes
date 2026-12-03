@@ -492,16 +492,89 @@ the building twists instead of translating.
 
    Centre of mass (slab + walls) and centre of stiffness (walls only) under the hollow-box model, on four test shapes. A symmetric shape has zero eccentricity; the asymmetric L has the largest offset.
 
-**EC8_eccentricityRatio** (:math:`e/r_t`), limit :math:`\le 0.30`:
+Torsional radius of the hollow box
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+EN 1998-1 §4.2.3.2 asks, for each horizontal direction of the seismic action, that
 
 .. math::
 
-   \text{EC8\_eccentricityRatio} = \frac{e \, |\cos(x_{\text{opt}} - b)|}{r_t(x_{\text{opt}}) + \varepsilon}
+   e_o \le 0.30\, r, \qquad r \ge l_s, \qquad
+   r = \sqrt{\frac{K_\theta}{K}}
+
+where :math:`K` is the lateral stiffness in the direction of the action, :math:`K_\theta` the
+torsional stiffness about the centre of stiffness, :math:`e_o` the eccentricity perpendicular to
+the action and :math:`l_s` the radius of gyration of the floor mass. A footprint does not say where
+the walls and columns are, so the hollow-box model supplies both stiffness and mass: a slab plus
+perimeter walls (exterior ring and courtyards) of height :math:`H = 3\ \text{m}`, all of the
+**same thickness and density**.
+
+*Stiffness* (walls only, so the centre of stiffness is the boundary centroid). A wall has the same
+thickness everywhere, so its in-plane stiffness is proportional to its length (:math:`k = 1` per
+metre) and it only resists forces along itself. For a segment of length :math:`\ell`, direction
+:math:`\mathbf{t}` and perpendicular distance :math:`d` from the centre of stiffness:
+
+.. math::
+
+   \mathbf{K} = \sum \ell\, \mathbf{t}\mathbf{t}^{\mathsf T}, \qquad
+   K(\mathbf{u}) = \mathbf{u}^{\mathsf T}\mathbf{K}\,\mathbf{u}, \qquad
+   K_\theta = \sum \ell\, d^2
+
+.. literalinclude:: ../src/footprint_attributes/geometry.py
+   :pyobject: wall_stiffness
+   :language: python
+
+*Mass* (slab and walls, so the centre of mass is pulled towards the walls). With equal thickness
+and density the thickness cancels: the slab weighs :math:`A` and the walls :math:`H P`
+(:math:`P` = perimeter). About the centre of mass :math:`\mathbf{c}_m`:
+
+.. math::
+
+   M = A + H P, \qquad
+   I = (I_1 + I_2) + A\,\lVert \mathbf{c}_{\text{slab}} - \mathbf{c}_m \rVert^2
+       + H\Bigl(I_{\text{line}} + P\,\lVert \mathbf{c}_{\text{wall}} - \mathbf{c}_m \rVert^2\Bigr),
+   \qquad l_s = \sqrt{I / M}
+
+where :math:`I_1 + I_2` is the polar moment of the slab about its centroid and
+:math:`I_{\text{line}} = \sum \ell\,(\lVert \mathbf{m} - \mathbf{c}_{\text{wall}} \rVert^2 + \ell^2/12)`
+that of the boundary line about its own centroid (:math:`\mathbf{m}` = segment midpoint).
+
+.. literalinclude:: ../src/footprint_attributes/geometry.py
+   :pyobject: floor_radius_of_gyration
+   :language: python
+
+:math:`K` scales with length and :math:`K_\theta` with length cubed, so :math:`r` is a **length**
+and the ratios are dimensionless. For a rectangle :math:`L_x \times L_y` the code reproduces the
+closed forms (checked in the tests):
+
+.. math::
+
+   r_t^2 = \frac{\min(L_x, L_y)\,(L_x+L_y)}{4}, \qquad
+   l_s^2 = \frac{A\,\dfrac{L_x^2+L_y^2}{12} + H\Bigl(\dfrac{L_xL_y(L_x+L_y)}{2}
+           + \dfrac{L_x^3+L_y^3}{6}\Bigr)}{A + 2H(L_x+L_y)}
+
+With ``wall_height=0`` the floor mass is the slab alone and :math:`l_s^2 = (L_x^2+L_y^2)/12`, the
+textbook value, and then the ratio is scale invariant. With the walls it depends slightly on plan
+size, because the walls have a fixed height while the slab grows with area.
+
+**EC8_eccentricityRatio** (:math:`e/r`), limit :math:`\le 0.30`: the worst direction
+:math:`\mathbf{u}` of the seismic action,
+
+.. math::
+
+   \text{EC8\_eccentricityRatio} = \max_{\mathbf{u}}
+   \frac{|\mathbf{e}\times\mathbf{u}|}{r(\mathbf{u})}, \qquad
+   r(\mathbf{u}) = \sqrt{\frac{K_\theta}{K(\mathbf{u})}}
 
 .. literalinclude:: ../src/footprint_attributes/shape.py
    :pyobject: EC8EccentricityRatio
    :language: python
 
+.. note::
+
+   :math:`e/r` also changes slightly with plan size: the centre of mass mixes slab mass (area) and
+   wall mass (perimeter times the fixed wall height). This comes from the mass model, not a unit
+   mistake.
 
 .. figure:: maps/EC8_eccentricityRatio.jpg
    :width: 100%
@@ -510,24 +583,34 @@ the building twists instead of translating.
 
    ``EC8_eccentricityRatio``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
 
-**EC8_radiusRatio** (:math:`r_t/r_g`), limit :math:`\le 1.0` (Ureña-Pliego et al. 2026, Table 1):
+**EC8_radiusRatio** (:math:`r_t/l_s`), limit :math:`\ge 1.0` (regular when the torsional radius is
+at least the radius of gyration, as in EN 1998-1): the worst direction is the stiffest one,
 
 .. math::
 
-   \text{EC8\_radiusRatio} = \frac{r_t(x_{\text{opt}})}{r_g + \varepsilon}, \qquad
-   r_g = \sqrt{\frac{I_1+I_2}{A + \varepsilon}}
+   \text{EC8\_radiusRatio} = \min_{\mathbf{u}} \frac{r(\mathbf{u})}{l_s}
+   = \frac{1}{l_s}\sqrt{\frac{K_\theta}{K_{\max}}}, \qquad
+   K_{\max} = \text{largest eigenvalue of } \mathbf{K}
 
 .. literalinclude:: ../src/footprint_attributes/shape.py
    :pyobject: EC8RadiusRatio
    :language: python
 
+.. warning::
+
+   Earlier versions computed :math:`r_t=\sqrt{I_t/I_j}` from area moments of inertia
+   (:math:`I_t = I_1 + I_2 + A e^2`, :math:`I_j` the moment about the analysis axis). Both are in
+   :math:`\text{m}^4`, so :math:`r_t` had no length units while :math:`r_g` is in metres: the radius
+   ratio fell like 1 / plan size (a square gave 0.69, 0.35, 0.17 and 0.09 at 5, 10, 20 and 40 m) and
+   was compared with a limit of :math:`\le 1`. That version is still available for reproducing
+   older results with ``ec8_model="legacy"`` (``shape.EC8(gdf, ec8_model="legacy")``).
 
 .. figure:: maps/EC8_radiusRatio.jpg
    :width: 100%
    :align: center
    :alt: ``EC8_radiusRatio``
 
-   ``EC8_radiusRatio``. Green complies with the code limit, red exceeds it; the share of buildings exceeding the limit is given above each region.
+   ``EC8_radiusRatio`` from an earlier (``legacy``) run; regenerate the map to see the current definition.
 
 **EC8_compactness**, limit :math:`\ge 0.95`:
 
@@ -1155,6 +1238,15 @@ relevant objective below.
 
 .. literalinclude:: ../src/footprint_attributes/eccentricity.py
    :pyobject: optimise_ec8
+   :language: python
+
+**EC8 with perimeter-wall stiffness (default)**: :func:`footprint_attributes.eccentricity.optimise_ec8_walls`
+maximises :math:`|\mathbf{e}\times\mathbf{u}(p)|^2\,K(p)` over the direction :math:`p` of the action with the
+same grid search plus golden-section refinement, and obtains the radius ratio in closed form from the largest
+eigenvalue of :math:`\mathbf{K}`. The older area-moment objective below is used with ``ec8_model="legacy"``.
+
+.. literalinclude:: ../src/footprint_attributes/eccentricity.py
+   :pyobject: optimise_ec8_walls
    :language: python
 
 **CSCR 2010 objective and outputs**:

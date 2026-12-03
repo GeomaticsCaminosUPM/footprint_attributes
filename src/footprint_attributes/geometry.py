@@ -1525,6 +1525,103 @@ def centre_of_mass_and_stiffness(
     return cm, cs
 
 
+def floor_radius_of_gyration(
+    geoms: gpd.GeoSeries | gpd.GeoDataFrame,
+    cm: np.ndarray,
+    cs: np.ndarray,
+    wall_height: float = 3.0,
+) -> np.ndarray:
+    """Radius of gyration ``l_s`` of the floor mass about the centre of mass (EC8).
+
+    Hollow-box mass model, the same used by :func:`centre_of_mass_and_stiffness`: a slab and
+    perimeter walls of ``wall_height`` metres, both of the same thickness and density, so the
+    mass per unit thickness is ``area`` for the slab and ``length * wall_height`` for the walls.
+    The polar moments are taken about the centre of mass ``cm`` (parallel-axis theorem)::
+
+        I   = (I1 + I2) + A |c_slab - cm|^2  +  H * (I_line + P |c_wall - cm|^2)
+        M   = A + H * P
+        l_s = sqrt(I / M)
+
+    where ``I_line`` is the polar moment of the boundary line (exterior ring and courtyards)
+    about its own centroid. With ``wall_height = 0`` this is the slab-only value
+    ``sqrt((I1 + I2) / A)``, ``sqrt((Lx^2 + Ly^2) / 12)`` for a rectangle.
+
+    Args:
+        geoms: GeoSeries or GeoDataFrame of Polygon geometries (projected CRS).
+        cm: (N, 2) centres of mass (slab + walls).
+        cs: (N, 2) boundary centroids, the centre of stiffness.
+        wall_height: Assumed storey height (m).
+
+    Returns:
+        (N,) array of ``l_s`` in metres.
+    """
+    validate_geodataframe(geoms, context="floor_radius_of_gyration")
+    if isinstance(geoms, gpd.GeoDataFrame):
+        geoms = geoms.geometry
+    area = geoms.area.values
+    perimeter = geoms.boundary.length.values
+    slab_c = np.column_stack([geoms.centroid.x.values, geoms.centroid.y.values])
+    i1, _, i2, _ = calc_principal_inertia(geoms)
+    i_line = np.zeros(len(geoms))
+    for i, poly in enumerate(geoms):
+        for ring in shapely.get_rings(poly):
+            xy = np.asarray(ring.coords, dtype=float)
+            a, b = xy[:-1], xy[1:]
+            length = np.hypot(*(b - a).T)
+            mid = (a + b) / 2
+            i_line[i] += np.sum(length * (((mid - cs[i]) ** 2).sum(axis=1) + length**2 / 12))
+    inertia = (i1 + i2) + area * ((slab_c - cm) ** 2).sum(axis=1)
+    inertia += wall_height * (i_line + perimeter * ((cs - cm) ** 2).sum(axis=1))
+    mass = area + wall_height * perimeter
+    return np.sqrt(inertia / (mass + 1e-30))
+
+
+def wall_stiffness(
+    geoms: gpd.GeoSeries | gpd.GeoDataFrame,
+    centre: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Lateral and torsional stiffness of the perimeter walls of each footprint.
+
+    Hollow-box model: every boundary segment (exterior ring and courtyards) is a wall of
+    identical thickness and height, so its in-plane stiffness is proportional to its length
+    (``k = 1`` per metre of wall). A wall only resists forces along its own direction.
+
+    For a segment of length ``l`` and direction ``t = (tx, ty)``, whose supporting line lies at
+    perpendicular distance ``d`` from ``centre``:
+
+    - translational stiffness tensor: ``l * [[tx*tx, tx*ty], [tx*ty, ty*ty]]``;
+    - torsional stiffness about ``centre``: ``l * d**2``.
+
+    The values are summed over all segments. They scale like ``length`` (translation) and
+    ``length**3`` (torsion), so ``sqrt(K_theta / K)`` is a length, the torsional radius of EC8.
+
+    Args:
+        geoms: GeoSeries or GeoDataFrame of Polygon geometries (projected CRS).
+        centre: (N, 2) array with the point torsion is measured about (the centre of stiffness).
+
+    Returns:
+        ``(Kxx, Kyy, Kxy, Ktheta)``, each an (N,) array. Units: m, m, m, m^3.
+    """
+    validate_geodataframe(geoms, context="wall_stiffness")
+    if isinstance(geoms, gpd.GeoDataFrame):
+        geoms = geoms.geometry
+    n = len(geoms)
+    kxx, kyy, kxy, kth = (np.zeros(n) for _ in range(4))
+    for i, poly in enumerate(geoms):
+        for ring in shapely.get_rings(poly):
+            xy = np.asarray(ring.coords, dtype=float) - centre[i]
+            a, d = xy[:-1], np.diff(xy, axis=0)
+            length = np.hypot(d[:, 0], d[:, 1])
+            ok = length > 1e-12
+            a, d, length = a[ok], d[ok], length[ok]
+            cross = a[:, 0] * d[:, 1] - a[:, 1] * d[:, 0]  # = length * perpendicular distance
+            kxx[i] += np.sum(d[:, 0] ** 2 / length)
+            kyy[i] += np.sum(d[:, 1] ** 2 / length)
+            kxy[i] += np.sum(d[:, 0] * d[:, 1] / length)
+            kth[i] += np.sum(cross**2 / length)
+    return kxx, kyy, kxy, kth
+
+
 def eq_circle_inertia(area: np.ndarray | float) -> np.ndarray:
     """Polar moment of inertia of a circle with the given area.
 

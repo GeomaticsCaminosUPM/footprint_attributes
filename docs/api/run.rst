@@ -61,10 +61,10 @@ EC8
      - Description
    * - ``EC8_eccentricityRatio``
      - yes
-     - Ratio of worst-case eccentricity to torsional radius (EC8)
+     - Worst-case eccentricity over torsional radius, ``e / r_t`` (EC8, regular ≤ 0.30)
    * - ``EC8_radiusRatio``
      - yes
-     - Ratio of torsional radius to radius of gyration (EC8)
+     - Torsional radius over radius of gyration, ``r_t / l_s`` (EC8, regular ≥ 1). Perimeter-wall stiffness; mass of slab + walls
    * - ``EC8_compactness``
      - yes
      - 1 – (largest convex-hull setback area / footprint area) (EC8)

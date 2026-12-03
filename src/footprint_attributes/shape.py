@@ -42,6 +42,8 @@ from .geometry import (
     calc_inertia_z,
     calc_principal_inertia,
     centre_of_mass_and_stiffness,
+    wall_stiffness,
+    floor_radius_of_gyration,
     largest_convex_hull_gap_area,
     main_element_a_lengths_batch,
     hole_h_over_l,
@@ -56,6 +58,7 @@ from .direction import inertia as compute_inertia_direction
 from .direction import bbox as compute_bbox_direction
 from .config import (
     EC8_LIMITS,
+    EC8_WALL_HEIGHT,
     ASCE7_LIMITS,
     GNDTII_LIMITS,
     CSCR2010_LIMITS,
@@ -63,7 +66,7 @@ from .config import (
     SLENDERNESS_LIMITS,
     compliance_score,
 )
-from .eccentricity import optimise_ec8, optimise_cscr
+from .eccentricity import optimise_ec8, optimise_ec8_walls, optimise_cscr
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -141,6 +144,29 @@ class Parameter:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _ec8_ratios(gdf, I1, dir1, I2, model: str = "walls", wall_height: float = EC8_WALL_HEIGHT):
+    """``(ecc_ratio, radius_ratio, x_opt, b)`` of EC8 for ``gdf`` under the chosen stiffness model.
+
+    ``"walls"`` (default) uses the hollow-box model: perimeter-wall stiffness for ``r`` and the
+    mass of slab + walls (same thickness, ``wall_height`` m) for the centre of mass and ``l_s``,
+    so the ratios compare directly with EC8 (``e/r <= 0.30``, ``r/l_s >= 1``).
+    ``"legacy"`` is the earlier area-moment proxy ``r_t = sqrt(I_t / I_j)`` that has no length
+    units (its radius ratio falls like 1 / plan size); kept to reproduce older results.
+    """
+    if model not in ("walls", "legacy"):
+        raise ValueError("model must be 'walls' or 'legacy'")
+    if I1 is None or dir1 is None or I2 is None:
+        I1, dir1, I2, _ = calc_principal_inertia(gdf.geometry)
+    cm, cs = centre_of_mass_and_stiffness(gdf.geometry, wall_height=wall_height)
+    e_vec = cm - cs
+    area = gdf.geometry.area.values
+    if model == "legacy":
+        return optimise_ec8(I1, dir1, I2, e_vec, area)
+    kxx, kyy, kxy, kth = wall_stiffness(gdf.geometry, cs)
+    l_s = floor_radius_of_gyration(gdf.geometry, cm, cs, wall_height)
+    return optimise_ec8_walls(kxx, kyy, kxy, kth, dir1, e_vec, l_s)
+
+
 class EC8EccentricityRatio(Parameter):
     """EC8 §4.2.3.2 – eccentricity ratio  e / r_t  (≤ 0.30 for regular).
 
@@ -168,17 +194,18 @@ class EC8EccentricityRatio(Parameter):
     ) -> list:
         """Compute this parameter's values for each building; see the class docstring for the formula."""
         gdf = ensure_projected(to_gdf(gdf))
-        if I1 is None or dir1 is None or I2 is None:
-            I1, dir1, I2, _ = calc_principal_inertia(gdf.geometry)
-        cm, cs = centre_of_mass_and_stiffness(gdf.geometry)
-        e_vec = cm - cs
-        area = gdf.geometry.area.values
-        ecc_ratio, _, _, _ = optimise_ec8(I1, dir1, I2, e_vec, area)
+        ecc_ratio, _, _, _ = _ec8_ratios(gdf, I1, dir1, I2, kwargs.get("ec8_model", "walls"), kwargs.get("wall_height", EC8_WALL_HEIGHT))
         return list(ecc_ratio)
 
 
 class EC8RadiusRatio(Parameter):
-    """EC8 §4.2.3.2 – radius ratio  r_t / r_g  (≥ 1.0 for regular)."""
+    """EC8 §4.2.3.2 – radius ratio  r_t / l_s  (≥ 1.0 for regular).
+
+    ``r_t`` is the torsional radius of the perimeter walls in the stiffest direction (worst case)
+    and ``l_s`` the radius of gyration of the floor mass (slab + walls of the same thickness)
+    about the centre of mass. Pass ``ec8_model="legacy"`` for the earlier area-moment proxy and
+    ``wall_height`` (default 3 m) to change the storey height.
+    """
 
     def __init__(self):
         """Register this parameter's name, column, limits, and description."""
@@ -186,7 +213,7 @@ class EC8RadiusRatio(Parameter):
             "radiusRatio",
             "EC8_radiusRatio",
             EC8_LIMITS["radiusRatio"],
-            "Ratio of torsional radius to radius of gyration (EC8)",
+            "Ratio of torsional radius to radius of gyration, r_t / l_s (EC8, regular >= 1)",
         )
 
     def compute(
@@ -200,12 +227,7 @@ class EC8RadiusRatio(Parameter):
     ) -> list:
         """Compute this parameter's values for each building; see the class docstring for the formula."""
         gdf = ensure_projected(to_gdf(gdf))
-        if I1 is None or dir1 is None or I2 is None:
-            I1, dir1, I2, _ = calc_principal_inertia(gdf.geometry)
-        cm, cs = centre_of_mass_and_stiffness(gdf.geometry)
-        e_vec = cm - cs
-        area = gdf.geometry.area.values
-        _, rad_ratio, _, _ = optimise_ec8(I1, dir1, I2, e_vec, area)
+        _, rad_ratio, _, _ = _ec8_ratios(gdf, I1, dir1, I2, kwargs.get("ec8_model", "walls"), kwargs.get("wall_height", EC8_WALL_HEIGHT))
         return list(rad_ratio)
 
 

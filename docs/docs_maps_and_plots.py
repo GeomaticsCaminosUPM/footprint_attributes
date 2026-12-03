@@ -8,7 +8,7 @@ Outputs, all regenerated from scratch on every run:
   and distribution / code-exceedance / sensitivity charts for the three
   pilot regions.
 - ``docs/maps/*.jpg`` -- static maps of the three pilot regions (one panel
-  per region, muted OpenStreetMap basemap, north arrow, scale bar) for every
+  per region, Esri light-gray basemap, north arrow, scale bar) for every
   attribute the package computes, plus close-up "detail" maps with the
   direction / basic-length / contact-force / convex-hull constructions
   drawn on the buildings.
@@ -23,7 +23,7 @@ the generated plots in ``docs/figures/`` and are simply left untouched.
 
 Every value drawn is computed live by this package from the raw
 geometry-only pilot-region footprints under ``examples/data/``. Basemap
-tiles are downloaded once from ``tile.openstreetmap.org`` (two connections
+tiles are downloaded once from ``server.arcgisonline.com`` (two connections
 at most, per the OSM tile usage policy), cached under
 ``~/.cache/footprint_attributes/tiles``, and desaturated so the buildings
 stay the focus -- the first run needs network access.
@@ -121,7 +121,7 @@ FIGURES = DOCS / "figures"
 MAPS = DOCS / "maps"
 INTERACTIVE = DOCS / "_static" / "maps"
 TILE_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-TILE_CACHE = TILE_CACHE / "footprint_attributes" / "tiles"
+TILE_CACHE = TILE_CACHE / "footprint_attributes" / "tiles_esri_light_gray"
 
 CITIES = {
     "guatemala": ("Guatemala City — Zona 10", "guatemala_pilot_region.gpkg"),
@@ -148,7 +148,7 @@ MUTED = style.MUTED
 FILL = style.LIGHT
 HULL = style.ACCENT
 BBOX = "#B24A2A"
-ATTRIBUTION = "© OpenStreetMap contributors"
+ATTRIBUTION = "Esri, HERE, Garmin"
 
 # The paper's figure style (footprint_attributes.visualization.style): one
 # sans-serif font, dark-gray ink, no grid, frameless legends. The docs images
@@ -242,7 +242,9 @@ def criteria(column: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 WEB_MERCATOR_HALF = 20037508.342789244
-TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+# Esri light-gray canvas (zoom levels 0-16): a quiet background under the coloured data
+TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+MAX_TILE_ZOOM = 16
 
 
 def _tile(z: int, x: int, y: int) -> np.ndarray | None:
@@ -267,11 +269,11 @@ def _tile(z: int, x: int, y: int) -> np.ndarray | None:
 
 
 def add_basemap(ax, xmin, ymin, xmax, ymax, panel_px: int) -> None:
-    """Draw muted OpenStreetMap tiles under *ax* for an EPSG:3857 extent."""
+    """Draw the Esri light-gray basemap under *ax* for an EPSG:3857 extent."""
     span = max(xmax - xmin, ymax - ymin)
     z = int(
         np.clip(
-            math.ceil(math.log2(2 * WEB_MERCATOR_HALF * panel_px / 256 / span)), 1, 19
+            math.ceil(math.log2(2 * WEB_MERCATOR_HALF * panel_px / 256 / span)), 1, MAX_TILE_ZOOM
         )
     )
     size = 2 * WEB_MERCATOR_HALF / 2**z

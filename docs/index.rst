@@ -165,7 +165,7 @@ Quick start
 
 .. code-block:: bash
 
-   pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.0"
+   pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.1"
 
 .. code-block:: python
 
@@ -212,6 +212,7 @@ chart, and all five geometry overlays enabled.*
    concepts
    api/index
    formulas
+   naming
    examples
    citation
    license

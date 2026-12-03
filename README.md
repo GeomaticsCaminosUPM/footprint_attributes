@@ -117,11 +117,14 @@ Plan slenderness (`shape.slenderness`) applies across codes.
   <br><em>Each of the 15 code metrics is mapped against its own limit (green complies, red exceeds). The <a href="https://geomaticscaminosupm.github.io/footprint_attributes/formulas.html">Formulas page</a> has all of them.</em>
 </p>
 
-All shape indices use a *hollow-box* model: uniform walls and one slab. The offset between the centre of mass and the centre of stiffness is the eccentricity that makes a building twist:
+All shape indices use a *hollow-box* model: a slab and perimeter walls (3 m high) of the same thickness. The centre of stiffness counts the walls only, the centre of mass the slab and the walls. The offset between them is the eccentricity that makes a building twist:
 
 <p align="center">
   <img src="docs/figures/box_idealization_and_eccentricity.jpg" width="45%" alt="Hollow-box model"/>
 </p>
+
+**EC8 torsional radius.** `EC8_radiusRatio` is `r_t / l_s` (regular when ≥ 1, as in EN 1998-1) and `EC8_eccentricityRatio` is `e / r_t` (≤ 0.30). `r_t = sqrt(K_θ / K)` comes from the stiffness of the perimeter walls (proportional to their length) and `l_s` is the radius of gyration of the slab plus walls about the centre of mass, so both ratios are dimensionless. `wall_height` (default 3 m) sets the storey height, and `ec8_model="legacy"` reproduces the older area-moment proxy used up to v1.1.0. The exact formulas are on the [Formulas page](https://geomaticscaminosupm.github.io/footprint_attributes/formulas.html).
+
 <p align="center">
   <img src="docs/figures/shape_centre_of_mass_stiffness.png" width="100%" alt="Centre of mass and stiffness on test shapes"/>
 </p>
@@ -162,12 +165,16 @@ Setback and slenderness parameters are built from a few lengths read off each fo
 
 ---
 
+## Naming conventions
+
+Columns are `{NORM}_{param}` (`EC8_radiusRatio`, `GNDTII_beta2_setbackRatio`), `compliance_{NORM}_{param}` (a 0-100 score against the code's limit), the code-independent `polsby_popper`, `convex_hull_irregularity`, `inertia_circle_ratio`, `slenderness_bbox` / `slenderness_inertia`, and the position columns `blockPosition` and `contact_*`. [Full list](https://geomaticscaminosupm.github.io/footprint_attributes/naming.html).
+
 ## Installation
 
 Pinned to the [v1.1.0 release](https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.1.0):
 
 ```bash
-pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.0"
+pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.1"
 ```
 
 Dependencies: `geopandas`, `shapely>=2.0`, `numpy`, `pandas`, `scipy`, `scikit-learn`, `statsmodels`, `tabulate`.

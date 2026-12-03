@@ -285,6 +285,75 @@ def test_ec8_radius_ratio_positive(rect_20x10):
     assert out["EC8_radiusRatio"].iloc[0] > 0.0
 
 
+def _rect_gdf(lx, ly, angle=0.0):
+    import geopandas as gpd
+    from shapely import affinity
+    from shapely.geometry import box
+
+    return gpd.GeoDataFrame(geometry=[affinity.rotate(box(0, 0, lx, ly), angle)], crs=32617)
+
+
+def _rect_ratio_closed_form(lx, ly, h=3.0):
+    """Hollow box: perimeter walls (stiffness) and slab + walls of equal thickness (mass)."""
+    area, perim = lx * ly, 2 * (lx + ly)
+    rt2 = min(lx, ly) * (lx + ly) / 4  # torsional radius^2 in the stiffest direction
+    i_slab = area * (lx**2 + ly**2) / 12  # polar moment of the slab about its centroid
+    i_walls = h * (lx * ly * (lx + ly) / 2 + (lx**3 + ly**3) / 6)  # boundary line, same centre
+    ls2 = (i_slab + i_walls) / (area + h * perim)
+    return (rt2 / ls2) ** 0.5
+
+
+@pytest.mark.parametrize("lx,ly", [(10, 10), (20, 10), (40, 10), (10, 40), (7, 3)])
+@pytest.mark.parametrize("angle", [0.0, 33.0])
+def test_ec8_radius_ratio_rectangle_closed_form(lx, ly, angle):
+    """r_t^2 = min(Lx,Ly)(Lx+Ly)/4 from the walls; l_s^2 from the slab + walls mass about the CM."""
+    out = shape.EC8(_rect_gdf(lx, ly, angle))
+    assert out["EC8_radiusRatio"].iloc[0] == pytest.approx(_rect_ratio_closed_form(lx, ly), rel=1e-6)
+
+
+@pytest.mark.parametrize("lx,ly", [(10, 10), (20, 10)])
+def test_ec8_radius_ratio_slab_only_matches_textbook(lx, ly):
+    """With wall_height = 0 the floor mass is the slab: l_s^2 = (Lx^2 + Ly^2)/12."""
+    out = shape.EC8(_rect_gdf(lx, ly), wall_height=0.0)
+    expected = (3 * min(lx, ly) * (lx + ly) / (lx**2 + ly**2)) ** 0.5
+    assert out["EC8_radiusRatio"].iloc[0] == pytest.approx(expected, rel=1e-6)
+
+
+def test_ec8_radius_ratio_scale_invariant_without_wall_mass(l_shape_notch_half):
+    """With no wall mass (wall_height = 0) the ratio depends on the shape only, not its size."""
+    import geopandas as gpd
+    from shapely import affinity
+
+    geom = l_shape_notch_half.geometry.iloc[0]
+    values = [
+        shape.EC8(
+            gpd.GeoDataFrame(geometry=[affinity.scale(geom, s, s, origin=(0, 0))], crs=32617), wall_height=0.0
+        )["EC8_radiusRatio"].iloc[0]
+        for s in (0.5, 1.0, 4.0)
+    ]
+    assert values == pytest.approx([values[1]] * 3, rel=1e-6)
+
+
+def test_ec8_walls_add_mass_far_from_the_centre(rect_20x10):
+    """Walls sit on the perimeter, so including them raises l_s and lowers the radius ratio."""
+    with_walls = shape.EC8(rect_20x10)["EC8_radiusRatio"].iloc[0]
+    slab_only = shape.EC8(rect_20x10, wall_height=0.0)["EC8_radiusRatio"].iloc[0]
+    assert with_walls < slab_only
+
+
+def test_ec8_radius_ratio_regular_means_at_least_one():
+    from footprint_attributes.config import EC8_LIMITS
+
+    labels = {row["label"]: row["max"] for row in EC8_LIMITS["radiusRatio"]}
+    assert labels["irregular"] == 1.0  # ratio below 1 fails, like EN 1998-1: r >= l_s
+
+
+def test_ec8_legacy_model_still_available(rect_20x10):
+    legacy = shape.EC8(rect_20x10, ec8_model="legacy")["EC8_radiusRatio"].iloc[0]
+    walls = shape.EC8(rect_20x10)["EC8_radiusRatio"].iloc[0]
+    assert legacy > 0 and walls != pytest.approx(legacy)
+
+
 def test_ec8_compactness_full_for_rectangle(rect_20x10):
     out = shape.EC8(rect_20x10)
     assert out["EC8_compactness"].iloc[0] == pytest.approx(1.0, abs=1e-6)

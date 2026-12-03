@@ -6,7 +6,7 @@ Pinned to the `v1.1.0 release
 
 .. code-block:: bash
 
-    pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.0"
+    pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.1.1"
 
 Dependencies: ``geopandas``, ``shapely>=2.0``, ``numpy``, ``pandas``,
 ``scipy``, ``scikit-learn``, ``statsmodels``, ``tabulate``.

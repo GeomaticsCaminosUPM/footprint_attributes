@@ -44,9 +44,9 @@ _NORM_SPECS = [
         "EC8_radiusRatio",
         "EC8 radius ratio",
         1.0,
-        True,
+        False,
         "",
-        "EC8: radius ratio <= 1.00",
+        "EC8: radius ratio r_t / l_s >= 1.00",
         "EC8",
     ),
     (

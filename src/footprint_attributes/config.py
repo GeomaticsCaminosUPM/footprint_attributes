@@ -40,12 +40,13 @@ EC8_LIMITS: dict[str, list[dict]] = {
         {"max": 0.30, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
     ],
-    # radius_ratio  r_t / r_g  ≤ 1.0 (Ureña-Pliego et al. 2026, Table 1 -- this
-    # package's own dimensionless r_t/r_g proxy is calibrated against this
-    # threshold, not the raw Eurocode 8 stiffness-based r_x >= l_s clause)
+    # radius_ratio  r_t / l_s  >= 1.0 (EN 1998-1 4.2.3.2: torsional radius at least the radius
+    # of gyration of the floor). r_t comes from the perimeter-wall stiffness (hollow-box model),
+    # so the ratio is scale invariant. (The earlier area-moment proxy, still available with
+    # ec8_model="legacy", was compared against a limit of <= 1.0 in Ureña-Pliego et al. 2026.)
     "radiusRatio": [
-        {"max": 1.00, "label": "regular", "score": 100},
-        {"max": math.inf, "label": "irregular", "score": 0},  # > 1 → fail
+        {"max": 1.00, "label": "irregular", "score": 0},  # < 1 -> fail
+        {"max": math.inf, "label": "regular", "score": 100},
     ],
     # compactness  ≥ 0.95  (stored as 1 − max_setback/area)
     "compactness": [

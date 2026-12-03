@@ -235,6 +235,85 @@ def optimise_ec8(
     return ecc_ratio, rad_ratio, x_opt, b
 
 
+def optimise_ec8_walls(
+    Kxx: np.ndarray,
+    Kyy: np.ndarray,
+    Kxy: np.ndarray,
+    Ktheta: np.ndarray,
+    dir1: np.ndarray,
+    e_vec: np.ndarray,
+    r_g: np.ndarray,
+    chunk_size: int = _DEFAULT_CHUNK_SIZE,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """EC8 eccentricity and radius ratios from the perimeter-wall stiffness (hollow-box model).
+
+    EN 1998-1 section 4.2.3.2 asks, for each horizontal direction of the seismic action, that
+    ``e_o <= 0.30 r`` and ``r >= l_s``, where ``r = sqrt(K_theta / K)`` is the torsional radius
+    (``K_theta``: torsional stiffness about the centre of stiffness, ``K``: lateral stiffness in
+    the direction of the action), ``e_o`` is the eccentricity perpendicular to that direction and
+    ``l_s`` the radius of gyration of the floor mass (``r_g``, same for any direction).
+
+    With the stiffness tensor ``K`` of :func:`footprint_attributes.geometry.wall_stiffness`, the
+    stiffness along a direction ``u = (cos p, sin p)`` is ``K(p) = u^T K u``, so::
+
+        r(p)         = sqrt(K_theta / K(p))                 (a length, grows with plan size)
+        e_o(p)       = |e x u|                              (eccentricity perpendicular to u)
+        ecc_ratio    = max_p  e_o(p) / r(p)                 (worst direction of the action)
+        radius_ratio = min_p  r(p) / r_g = sqrt(K_theta / K_max) / r_g
+
+    ``r`` is a length (``K_theta`` grows like length cubed, ``K`` like length), so the ratios are
+    dimensionless. EC8 is met when ``ecc_ratio <= 0.30`` and ``radius_ratio >= 1``.
+
+    Args:
+        Kxx, Kyy, Kxy: (N,) translational stiffness tensor components (m).
+        Ktheta: (N,) torsional stiffness about the centre of stiffness (m^3).
+        dir1: (N, 2) unit eigenvector of the larger principal area moment, only used to express
+            the returned angles in the same frame as :func:`optimise_ec8`.
+        e_vec: (N, 2) eccentricity vectors (centre of mass minus centre of stiffness).
+        r_g: (N,) radius of gyration ``l_s`` of the floor mass (m), see
+            :func:`footprint_attributes.geometry.floor_radius_of_gyration`.
+        chunk_size: See :func:`optimise_ec8`.
+
+    Returns:
+        ``(ecc_ratio, radius_ratio, x_opt, b)`` 1-D arrays. ``x_opt`` is the worst direction of
+        the action and ``b`` the direction of the eccentricity vector, both in radians relative
+        to ``dir1`` like :func:`optimise_ec8`.
+    """
+    n = len(Kxx)
+    if n > chunk_size:
+        parts = [
+            optimise_ec8_walls(Kxx[s], Kyy[s], Kxy[s], Ktheta[s], dir1[s], e_vec[s], r_g[s], chunk_size)
+            for s in _chunk_slices(n, chunk_size)
+        ]
+        return tuple(np.concatenate(arrs) for arrs in zip(*parts))
+
+    ex, ey = e_vec[:, 0], e_vec[:, 1]
+    e_mag = np.hypot(ex, ey)
+    has_ecc = e_mag >= 1e-10
+    k_th = Ktheta + 1e-30
+
+    k_max = 0.5 * (Kxx + Kyy) + np.sqrt((0.5 * (Kxx - Kyy)) ** 2 + Kxy**2)
+    radius_ratio = np.sqrt(k_th / (k_max + 1e-30)) / (r_g + 1e-30)
+
+    def _stiffness(p: np.ndarray) -> np.ndarray:
+        c, s_ = np.cos(p), np.sin(p)
+        return Kxx * c**2 + Kyy * s_**2 + 2.0 * Kxy * s_ * c
+
+    def _e_perp(p: np.ndarray) -> np.ndarray:
+        return np.abs(ex * np.sin(p) - ey * np.cos(p))
+
+    def _objective(p: np.ndarray) -> np.ndarray:
+        """Squared eccentricity ratio times K_theta, maximised over the action direction."""
+        return _e_perp(p) ** 2 * _stiffness(p)
+
+    phi = np.where(has_ecc, _maximize_periodic(_objective, n), 0.0)
+    ecc_ratio = np.where(has_ecc, _e_perp(phi) * np.sqrt(np.maximum(_stiffness(phi), 0.0) / k_th), 0.0)
+
+    theta1 = np.arctan2(dir1[:, 1], dir1[:, 0])
+    b = np.where(has_ecc, _signed_angle(dir1, e_vec), 0.0)
+    return ecc_ratio, radius_ratio, phi - theta1, b
+
+
 def optimise_cscr(
     I1: np.ndarray,
     dir1: np.ndarray,

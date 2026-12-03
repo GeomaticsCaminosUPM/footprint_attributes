@@ -289,12 +289,13 @@ class _EccentricityDirectionMethod:
         Returns:
             List of optimum analysis angles in radians, same order as input.
         """
-        from .eccentricity import optimise_ec8, optimise_cscr
+        from .eccentricity import optimise_ec8, optimise_ec8_walls, optimise_cscr
         from .geometry import (
             ensure_projected,
             to_gdf,
             calc_principal_inertia,
             centre_of_mass_and_stiffness,
+            wall_stiffness,
         )
 
         gdf = ensure_projected(to_gdf(footprints_gdf))
@@ -306,7 +307,11 @@ class _EccentricityDirectionMethod:
         e_vec = cm - cs
         area = gdf.geometry.area.values
 
-        if self.norm == "EC8":
+        if self.norm == "EC8" and kwargs.get("ec8_model", "walls") == "walls":
+            kxx, kyy, kxy, kth = wall_stiffness(gdf.geometry, cs)
+            r_g = np.sqrt((I1 + I2) / (area + 1e-30))
+            _, _, x_opt, _ = optimise_ec8_walls(kxx, kyy, kxy, kth, dir1, e_vec, r_g)
+        elif self.norm == "EC8":
             _, _, x_opt, _ = optimise_ec8(I1, dir1, I2, e_vec, area)
         else:  # CSCR2010
             _, x_opt = optimise_cscr(I1, dir1, I2, e_vec, area)
