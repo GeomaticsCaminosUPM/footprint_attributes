@@ -62,3 +62,7 @@ site/
 
 # Temporary executed notebook copies
 examples/_*.ipynb
+
+# Python and tool caches
+*.pyc
+cache/
