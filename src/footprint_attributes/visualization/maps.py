@@ -54,7 +54,7 @@ _NORM_SPECS = [
     (
         "ASCE7_setbackRatio",
         "ASCE 7 setback ratio",
-        0.2,
+        0.20,
         True,
         "",
         "ASCE 7: setback ratio <= 0.20",

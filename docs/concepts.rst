@@ -48,7 +48,7 @@ much it would twist the building decide the class.
 **Checked on shapes with a known answer.** One hand-built scenario per
 class. The classifier must return the scenario's own name:
 
-.. figure:: figures/position_scenarios.png
+.. figure:: figures/position_scenarios.jpg
    :width: 100%
    :alt: Five hand-built scenarios with contact-force arrows and computed class
 
@@ -158,14 +158,14 @@ The full construction on four prototype plans (L, T, Q, LT):
 on the hand-built test shapes (the asymmetric L is built so its setback
 ratio is exactly 0.40) drawn under both axis conventions:
 
-.. figure:: figures/basic_lengths_test_shapes_bbox.png
+.. figure:: figures/basic_lengths_test_shapes_bbox.jpg
    :width: 100%
    :alt: Basic lengths on the L, T, X and asymmetric-L test shapes
 
    Every basic length drawn on the test shapes (bounding-box axes), with
    the setback pieces (hatched) and the inscribed circle.
 
-.. figure:: figures/basic_lengths_test_shapes_inertia.png
+.. figure:: figures/basic_lengths_test_shapes_inertia.jpg
    :width: 100%
    :alt: Basic lengths measured along the principal axes of inertia
 

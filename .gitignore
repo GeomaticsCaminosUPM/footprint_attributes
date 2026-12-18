@@ -66,3 +66,13 @@ examples/_*.ipynb
 # Python and tool caches
 *.pyc
 cache/
+.cache/
+.hypothesis/
+.tox/
+.nox/
+.eggs/
+*.egg
+.venv*/
+.vscode/
+.idea/
+Thumbs.db

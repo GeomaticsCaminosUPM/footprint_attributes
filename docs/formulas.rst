@@ -24,7 +24,7 @@ walls on the other side (confinement), and how unevenly it is distributed around
 (spread/torque).
 
 
-.. figure:: figures/position_scenarios.png
+.. figure:: figures/position_scenarios.jpg
    :width: 100%
    :align: center
    :alt: The five classes on hand-built scenarios (``testing_shapes``): the coloured building is the one being classified, thin arrows are the unit pressure on each shared wall, the thick arrow is their resultant (arrows scaled for readability)
@@ -131,10 +131,10 @@ wall force that is opposed by walls on the other side:
   back wall and 8.6 m and 7.9 m side walls.
 
 It ranges over :math:`[0, 1]` and is height-invariant (ratio of two force
-sums). Before version 1.1 the ratio was
+sums). It is not the plain cancellation ratio
 :math:`(\sum \lVert \mathbf{f}_e \rVert - \lVert \mathbf{F}_i \rVert) / \sum
-\lVert \mathbf{f}_e \rVert`, which also gave 0.29 to two equal perpendicular
-walls and let an unopposed back wall hide a pair of opposite walls.
+\lVert \mathbf{f}_e \rVert`, which gives 0.29 to two equal perpendicular
+walls and lets an unopposed back wall hide a pair of opposite walls.
 
 .. figure:: maps/contact_confinement_ratio.jpg
    :width: 100%
@@ -223,9 +223,9 @@ walls. The confinement rule decides those cases.
 
 .. note::
 
-   **Why the angle is folded to** :math:`[0, \pi/2]` **(v1.0.0 correction).**
-   Previously, ``contactAngle`` used the unfolded :math:`\theta_e^{\text{raw}}
-   \in [0, \pi]` directly. This produced invalid averages whenever a building
+   **Why the angle is folded to** :math:`[0, \pi/2]`
+   ``contactAngle`` does not use the unfolded :math:`\theta_e^{\text{raw}}
+   \in [0, \pi]` directly. That would produce invalid averages whenever a building
    was touched on two *opposite* sides by neighbours of very unequal wall
    length, e.g. a full 10 m wall on the North side and only a 3 m wall on
    the South side. The resultant :math:`\mathbf{F}_i` points mostly toward
@@ -237,11 +237,11 @@ walls. The confinement rule decides those cases.
    near 180 deg does not sensibly represent "how spread out are these
    forces", the mean is not meaningful for angles measured in that way.
 
-   Without the fold, that near-:math:`\pi` angle inflated the force-weighted
+   Without the fold, that near-:math:`\pi` angle would inflate the force-weighted
    mean by exactly as much as a genuinely perpendicular (corner-like)
-   neighbour would, making "opposite, unequal walls" and "true corner"
+   neighbour does, making "opposite, unequal walls" and "true corner"
    indistinguishable via ``contactAngle`` alone, and buildings like this
-   were misclassified as ``"corner"`` instead of ``"lateral"``/``"confined"``.
+   would be misclassified as ``"corner"`` instead of ``"lateral"``/``"confined"``.
 
    Opposition/cancellation between unequal opposing forces is already
    captured by ``contactConfinementRatio`` above. Folding
@@ -250,7 +250,7 @@ walls. The confinement rule decides those cases.
    near-0 deg one, removing the double-counting of the same cancellation
    effect across two different statistics. Only genuinely lateral spread
    (forces pointing in different, non-opposite directions, the true
-   "corner" signature) now drives ``contactAngle`` up. This is the same
+   "corner" signature) drives ``contactAngle`` up. This is the same
    fold used by ``angle_between_0_90`` in :mod:`footprint_attributes.geometry`
    for undirected-axis comparisons (e.g. ``bearing``, and, applied twice
    to also collapse rectangle symmetry, inside
@@ -261,7 +261,7 @@ walls. The confinement rule decides those cases.
    :language: python
 
 
-.. figure:: figures/position_metric_space.png
+.. figure:: figures/position_metric_space.jpg
    :width: 100%
    :align: center
    :alt: Where each class sits in the space of the four contact metrics, for every building in the three pilot regions
@@ -333,7 +333,7 @@ Priority order (later rules override earlier ones):
    ``blockPosition`` for every building in the three pilot regions.
 
 
-.. figure:: figures/position_class_shares.png
+.. figure:: figures/position_class_shares.jpg
    :width: 90%
    :align: center
    :alt: Share of each class per pilot region
@@ -341,7 +341,7 @@ Priority order (later rules override earlier ones):
    Share of each class per pilot region.
 
 
-.. figure:: figures/position_buffer_sensitivity.png
+.. figure:: figures/position_buffer_sensitivity.jpg
    :width: 100%
    :align: center
    :alt: Sensitivity to ``buffer`` (how far apart two footprints may be and still count as touching), all three regions combined
@@ -442,7 +442,7 @@ moment of a circle of the same area. Range :math:`(0, 1]`, 1 for a circle
    :language: python
 
 
-.. figure:: figures/shape_idealized_shapes.png
+.. figure:: figures/shape_idealized_shapes.jpg
    :width: 100%
    :align: center
    :alt: The code-independent indices on idealised shapes with a known answer: convex hull (dashed), hull − footprint (hatched), and the largest inscribed circle used by the GNDT construction below
@@ -450,7 +450,7 @@ moment of a circle of the same area. Range :math:`(0, 1]`, 1 for a circle
    The code-independent indices on idealised shapes with a known answer: convex hull (dashed), hull − footprint (hatched), and the largest inscribed circle used by the GNDT construction below.
 
 
-.. figure:: figures/shape_idealized_indices.png
+.. figure:: figures/shape_idealized_indices.jpg
    :width: 85%
    :align: center
    :alt: The three code-independent indices side by side on the same shapes
@@ -458,7 +458,7 @@ moment of a circle of the same area. Range :math:`(0, 1]`, 1 for a circle
    The three code-independent indices side by side on the same shapes.
 
 
-.. figure:: figures/shape_buffer_sensitivity.png
+.. figure:: figures/shape_buffer_sensitivity.jpg
    :width: 70%
    :align: center
    :alt: Mean index over all pilot-region footprints after a morphological closing ``buffer(+b)
@@ -483,7 +483,7 @@ the building twists instead of translating.
    :alt: Hollow-box idealisation showing centre of mass, centre of stiffness, and eccentricity vector
 
 
-.. figure:: figures/shape_centre_of_mass_stiffness.png
+.. figure:: figures/shape_centre_of_mass_stiffness.jpg
    :width: 100%
    :align: center
    :alt: Centre of mass (slab + walls) and centre of stiffness (walls only) under the hollow-box model, on four test shapes
@@ -596,21 +596,21 @@ at least the radius of gyration, as in EN 1998-1): the worst direction is the st
 
 .. warning::
 
-   Earlier versions computed :math:`r_t=\sqrt{I_t/I_j}` from area moments of inertia
+   The ``"legacy"`` model computes :math:`r_t=\sqrt{I_t/I_j}` from area moments of inertia
    (:math:`I_t = I_1 + I_2 + A e^2`, :math:`I_j` the moment about the analysis axis). Both are in
-   :math:`\text{m}^4`, so :math:`r_t` had no length units while :math:`r_g` is in metres: the radius
-   ratio fell like 1 / plan size (a square gave 0.69, 0.35, 0.17 and 0.09 at 5, 10, 20 and 40 m) and
-   was compared with a limit of :math:`\le 1`. That version is still available for reproducing
-   older results with ``ec8_model="legacy"`` (``shape.EC8(gdf, ec8_model="legacy")``).
+   :math:`\text{m}^4`, so :math:`r_t` has no length units while :math:`r_g` is in metres: the radius
+   ratio falls like 1 / plan size (a square gives 0.69, 0.35, 0.17 and 0.09 at 5, 10, 20 and 40 m) and
+   is compared with a limit of :math:`\le 1`. It is selected with
+   ``ec8_model="legacy"`` (``shape.EC8(gdf, ec8_model="legacy")``).
 
 .. figure:: maps/EC8_radiusRatio.jpg
    :width: 100%
    :align: center
    :alt: ``EC8_radiusRatio``
 
-   ``EC8_radiusRatio`` from an earlier (``legacy``) run. Regenerate the map to see the current definition.
+   ``EC8_radiusRatio`` from a ``legacy`` model run.
 
-**EC8_compactness**, limit :math:`\ge 0.95`:
+**EC8_compactness**, limit :math:`\ge 0.95`. Source: EN 1998-1 4.2.3.2(3), a setback is acceptable if the area between the floor outline and its convex envelope is at most 5% of the floor area:
 
 .. math::
 
@@ -640,7 +640,7 @@ ASCE 7
 
 **ASCE7_setbackRatio**: how deep is the largest re-entrant corner (a
 protruding "wing" or notch) relative to the building's own footprint
-dimensions, limit :math:`\le 0.20`:
+dimensions, limit :math:`\le 0.20` (ASCE 7 limit as in Ureña-Pliego et al. 2026, Table 4):
 
 .. math::
 
@@ -672,7 +672,7 @@ using the dominant setback piece and bounding-box directions (see
    ``ASCE7_setbackRatio``. Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 **ASCE7_holeRatio**: how large is the biggest interior courtyard/hole
-relative to the filled footprint, limit :math:`\le 0.25`:
+relative to the filled footprint, limit :math:`\le 0.25` (ASCE 7 limit as in Ureña-Pliego et al. 2026, Table 4):
 
 .. math::
 
@@ -729,10 +729,9 @@ length-weighted:
 directions (a rectangle, or any orthogonal L/T/U-shape). Higher means the
 edges are mutually skewed (e.g. a trapezoidal or rhomboid footprint). This
 needs no bounding box, neighbour, block, or dataset-wide reference
-direction, unlike an earlier revision that compared each building against
-the raw +X (map-projection) axis, and a later one against the dataset's own
-dominant orientation, both of which broke down at city scale (see the class
-docstring below for the full rationale).
+direction. It is not measured against the raw +X (map-projection) axis or
+the dataset's own dominant orientation, which break down at city scale (see
+the class docstring below for the full rationale).
 
 .. literalinclude:: ../src/footprint_attributes/geometry.py
    :pyobject: polygon_edge_orientations
@@ -791,7 +790,7 @@ L-with-a-diagonal-wing (LT), showing the resulting :math:`L_1, L_2`,
    :width: 24%
 
 
-.. figure:: figures/basic_lengths_test_shapes_bbox.png
+.. figure:: figures/basic_lengths_test_shapes_bbox.jpg
    :width: 100%
    :align: center
    :alt: The package's own computation of every basic length on the hand-built test shapes (bounding-box axes)
@@ -799,7 +798,7 @@ L-with-a-diagonal-wing (LT), showing the resulting :math:`L_1, L_2`,
    The package's own computation of every basic length on the hand-built test shapes (bounding-box axes). The asymmetric L's setback ratio comes out at exactly 0.40, the value built into the shape.
 
 
-.. figure:: figures/basic_lengths_test_shapes_inertia.png
+.. figure:: figures/basic_lengths_test_shapes_inertia.jpg
    :width: 100%
    :align: center
    :alt: The same dimensions measured along the principal axes of inertia instead
@@ -904,7 +903,7 @@ to :math:`b`, through the setback piece's centroid.
    ``GNDTII_beta6_setbackSlenderness`` (grade A: β6 ≥ 0.5). Green complies with the code limit, red exceeds it. The share of buildings exceeding the limit is given above each region.
 
 
-.. figure:: figures/basic_lengths_gndt_ratios.png
+.. figure:: figures/basic_lengths_gndt_ratios.jpg
    :width: 100%
    :align: center
    :alt: Distribution of the three GNDT ratios built on the basic lengths, per pilot region. Dashed line = grade-A boundary
@@ -957,7 +956,7 @@ NTC-23 (Mexico)
 
 **NTC23_holeRatio**: how large the hole is relative to the building's own
 cross-section through it (not relative to the whole footprint area,
-as ``ASCE7_holeRatio`` does), limit :math:`\le 0.40`:
+as ``ASCE7_holeRatio`` does), limit :math:`\le 0.40`. This matches NTC-23 5.2.5.1, which uses a reduction of the diaphragm width above 40%, so the ratio is width based, not area based:
 
 .. math::
 
@@ -1079,7 +1078,7 @@ dimension for the selected method.
    ``slendernessBbox``: same limit, bounding-box dimensions.
 
 
-.. figure:: figures/shape_metric_distributions.png
+.. figure:: figures/shape_metric_distributions.jpg
    :width: 100%
    :align: center
    :alt: Distribution of every code shape metric in the three pilot regions, with each code's limit
@@ -1087,7 +1086,7 @@ dimension for the selected method.
    Distribution of every code shape metric in the three pilot regions, with each code's limit.
 
 
-.. figure:: figures/shape_code_exceedance.png
+.. figure:: figures/shape_code_exceedance.jpg
    :width: 85%
    :align: center
    :alt: Share of buildings exceeding each code limit, per pilot region
@@ -1146,7 +1145,7 @@ from the exact minimum rotated bounding rectangle (rotating calipers), with
    :language: python
 
 
-.. figure:: figures/direction_methods_test_shapes.png
+.. figure:: figures/direction_methods_test_shapes.jpg
    :width: 100%
    :align: center
    :alt: Both axis methods on the hand-built test shapes: minimum bounding box (orange) vs
@@ -1154,7 +1153,7 @@ from the exact minimum rotated bounding rectangle (rotating calipers), with
    Both axis methods on the hand-built test shapes: minimum bounding box (orange) vs. principal axes of inertia (dashed). They agree on simple shapes and can differ on irregular ones such as the X-shape, whose minimum-area box is tilted.
 
 
-.. figure:: figures/direction_rectangle_bearing.png
+.. figure:: figures/direction_rectangle_bearing.jpg
    :width: 100%
    :align: center
    :alt: Validation: a 20 × 10 m rectangle rotated by a known angle, both methods return ``bearing = −angle``
@@ -1205,7 +1204,7 @@ an axis is undirected (same fold family as ``contactAngle`` and
    Close-up: minimum bounding boxes (orange) and inertia axes (solid: L1, dashed: L2) on real buildings.
 
 
-.. figure:: figures/direction_bbox_vs_inertia.png
+.. figure:: figures/direction_bbox_vs_inertia.jpg
    :width: 100%
    :align: center
    :alt: ``bearing`` from the two methods, per building: most points lie on the diagonal. The off-diagonal points are irregular or near-square footprints
@@ -1213,7 +1212,7 @@ an axis is undirected (same fold family as ``contactAngle`` and
    ``bearing`` from the two methods, per building: most points lie on the diagonal. The off-diagonal points are irregular or near-square footprints.
 
 
-.. figure:: figures/direction_bearing_rose.png
+.. figure:: figures/direction_bearing_rose.jpg
    :width: 100%
    :align: center
    :alt: Orientation roses of the short axis: each region's street grid shows up as two peaks 90° apart
@@ -1287,7 +1286,7 @@ relevant objective below.
 **EC8 with perimeter-wall stiffness (default)**: :func:`footprint_attributes.eccentricity.optimise_ec8_walls`
 maximises :math:`|\mathbf{e}\times\mathbf{u}(p)|^2\,K(p)` over the direction :math:`p` of the action with the
 same grid search plus golden-section refinement, and obtains the radius ratio in closed form from the largest
-eigenvalue of :math:`\mathbf{K}`. The older area-moment objective below is used with ``ec8_model="legacy"``.
+eigenvalue of :math:`\mathbf{K}`. The area-moment objective below is used with ``ec8_model="legacy"``.
 
 .. literalinclude:: ../src/footprint_attributes/eccentricity.py
    :pyobject: optimise_ec8_walls

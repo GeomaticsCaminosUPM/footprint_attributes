@@ -3,7 +3,7 @@
 
 Outputs, all regenerated from scratch on every run:
 
-- ``docs/figures/*.png`` -- plots: the example notebooks' charts, annotated
+- ``docs/figures/*.jpg`` -- plots: the example notebooks' charts, annotated
   diagrams on the hand-built test shapes (``footprint_attributes.testing_shapes``),
   and distribution / code-exceedance / sensitivity charts for the three
   pilot regions.
@@ -845,7 +845,7 @@ def fig_direction(data) -> None:
     ax.set_ylabel("reported bearing (°)")
     ax.set_title("Both methods recover the known bearing")
     ax.legend()
-    save(fig, FIGURES / "direction_rectangle_bearing.png")
+    save(fig, FIGURES / "direction_rectangle_bearing.jpg")
 
     # 2. both methods on the hand-built test shapes
     shapes = {
@@ -880,7 +880,7 @@ def fig_direction(data) -> None:
         ncol=3,
         bbox_to_anchor=(0.5, -0.06),
     )
-    save(fig, FIGURES / "direction_methods_test_shapes.png")
+    save(fig, FIGURES / "direction_methods_test_shapes.jpg")
 
     # 3. bbox vs inertia on real data
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.2), sharey=True)
@@ -905,7 +905,7 @@ def fig_direction(data) -> None:
         ax.set_ylim(-92, 92)
         ax.set_aspect("equal")
     axes[0].set_ylabel("bearing — inertia (°)")
-    save(fig, FIGURES / "direction_bbox_vs_inertia.png")
+    save(fig, FIGURES / "direction_bbox_vs_inertia.jpg")
 
     # 4. orientation roses
     fig, axes = plt.subplots(
@@ -936,7 +936,7 @@ def fig_direction(data) -> None:
     fig.suptitle(
         "Orientation of the short axis (inertia bearing) — the street grid shows through"
     )
-    save(fig, FIGURES / "direction_bearing_rose.png")
+    save(fig, FIGURES / "direction_bearing_rose.jpg")
 
 
 def fig_position(data) -> None:
@@ -1011,7 +1011,7 @@ def fig_position(data) -> None:
         ncol=3,
         bbox_to_anchor=(0.5, -0.1),
     )
-    save(fig, FIGURES / "position_scenarios.png")
+    save(fig, FIGURES / "position_scenarios.jpg")
 
     # class shares per region
     fig, ax = plt.subplots(figsize=(10, 2.8))
@@ -1047,7 +1047,7 @@ def fig_position(data) -> None:
         bbox_to_anchor=(0.5, 1.28),
         ncol=5,
     )
-    save(fig, FIGURES / "position_class_shares.png")
+    save(fig, FIGURES / "position_class_shares.jpg")
 
     # metric space: where the classes sit
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.4))
@@ -1083,7 +1083,7 @@ def fig_position(data) -> None:
     axes[1].set_title("Angular acceleration vs. contact angle")
     axes[0].legend(markerscale=2.5, loc="upper right")
     fig.suptitle("The contact metrics behind each class — all three pilot regions")
-    save(fig, FIGURES / "position_metric_space.png")
+    save(fig, FIGURES / "position_metric_space.jpg")
 
 
 def _position_sweep(buf: float) -> dict[str, float]:
@@ -1183,7 +1183,7 @@ def fig_sensitivity() -> None:
     axes[1].set_xlabel("contact buffer (m)")
     axes[1].set_title("Mean contact metrics vs. buffer")
     axes[1].legend()
-    save(fig, FIGURES / "position_buffer_sensitivity.png")
+    save(fig, FIGURES / "position_buffer_sensitivity.jpg")
 
     fig, ax = plt.subplots(figsize=(7.5, 4.2))
     for key, color, label in [
@@ -1198,7 +1198,7 @@ def fig_sensitivity() -> None:
     ax.set_ylabel("mean over all footprints")
     ax.set_title("Shape indices vs. digitisation smoothing")
     ax.legend()
-    save(fig, FIGURES / "shape_buffer_sensitivity.png")
+    save(fig, FIGURES / "shape_buffer_sensitivity.jpg")
 
 
 def fig_shape(data) -> None:
@@ -1252,7 +1252,7 @@ def fig_shape(data) -> None:
         ncol=3,
         bbox_to_anchor=(0.5, -0.08),
     )
-    save(fig, FIGURES / "shape_idealized_shapes.png")
+    save(fig, FIGURES / "shape_idealized_shapes.jpg")
 
     df = pd.DataFrame(rows).set_index("shape")
     fig, ax = plt.subplots(figsize=(10, 3.8))
@@ -1270,7 +1270,7 @@ def fig_shape(data) -> None:
     ax.set_ylim(0, 1.15)
     ax.set_title("Code-independent indices on the idealised shapes")
     ax.legend(ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.02))
-    save(fig, FIGURES / "shape_idealized_indices.png")
+    save(fig, FIGURES / "shape_idealized_indices.jpg")
 
     # 2. hollow-box model: centre of mass vs centre of stiffness
     ecc_shapes = {
@@ -1316,7 +1316,7 @@ def fig_shape(data) -> None:
         ncol=3,
         bbox_to_anchor=(0.5, -0.07),
     )
-    save(fig, FIGURES / "shape_centre_of_mass_stiffness.png")
+    save(fig, FIGURES / "shape_centre_of_mass_stiffness.jpg")
 
     # 3. distributions of every code metric, all regions, with the code limit
     cols = [*SHAPE_COLUMNS, *SLENDERNESS_COLUMNS]
@@ -1388,7 +1388,7 @@ def fig_shape(data) -> None:
     )
     fig.suptitle("Distribution of every code shape metric in the pilot regions")
     fig.tight_layout(rect=(0, 0.03, 1, 0.97))
-    save(fig, FIGURES / "shape_metric_distributions.png")
+    save(fig, FIGURES / "shape_metric_distributions.jpg")
 
     # 4. share exceeding each code limit
     fig, ax = plt.subplots(figsize=(10, 6.4))
@@ -1412,7 +1412,7 @@ def fig_shape(data) -> None:
     ax.set_xlim(0, 100)
     ax.legend(loc="lower right")
     ax.set_title("How often each code limit is exceeded")
-    save(fig, FIGURES / "shape_code_exceedance.png")
+    save(fig, FIGURES / "shape_code_exceedance.jpg")
 
     # 5. shape index shares
     fig, ax = plt.subplots(figsize=(10, 2.8))
@@ -1445,7 +1445,7 @@ def fig_shape(data) -> None:
         bbox_to_anchor=(0.5, 1.28),
         ncol=4,
     )
-    save(fig, FIGURES / "shape_index_shares.png")
+    save(fig, FIGURES / "shape_index_shares.jpg")
 
 
 def fig_basic_lengths(data) -> None:
@@ -1519,7 +1519,7 @@ def fig_basic_lengths(data) -> None:
             "minimum bounding box" if method == "bbox" else "principal axes of inertia"
         )
         fig.suptitle(f"Basic lengths — axis convention: {conv}", y=1.04)
-        save(fig, FIGURES / f"basic_lengths_test_shapes_{method}.png")
+        save(fig, FIGURES / f"basic_lengths_test_shapes_{method}.jpg")
 
     # GNDT ratios on real data
     fig, axes = plt.subplots(1, 3, figsize=(14, 3.6))
@@ -1557,7 +1557,7 @@ def fig_basic_lengths(data) -> None:
         )
         ax.set_yticks([])
     axes[0].legend(loc="upper left", fontsize=8)
-    save(fig, FIGURES / "basic_lengths_gndt_ratios.png")
+    save(fig, FIGURES / "basic_lengths_gndt_ratios.jpg")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

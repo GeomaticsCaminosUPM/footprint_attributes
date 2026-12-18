@@ -670,3 +670,20 @@ def test_ntc23_height_slenderness_is_skipped_without_height():
 
     g = gpd.GeoDataFrame(geometry=[box(0, 0, 10, 20)], crs=32617)
     assert "NTC23_heightSlenderness" not in shape.NTC23(g).columns
+
+
+def test_code_limits_follow_the_standards():
+    """ASCE 7 limits are the paper values (0.20, 0.25). EC8 4.2.3.2(3): 5% setback area."""
+    from footprint_attributes.config import ASCE7_LIMITS, EC8_LIMITS, NTC23_LIMITS
+
+    assert ASCE7_LIMITS["setbackRatio"][0]["max"] == 0.20
+    assert ASCE7_LIMITS["holeRatio"][0]["max"] == 0.25
+    assert EC8_LIMITS["compactness"][0]["max"] == 0.95
+    assert NTC23_LIMITS["setbackRatio"][0]["max"] == 0.40
+    assert NTC23_LIMITS["holeRatio"][0]["max"] == 0.40
+    assert NTC23_LIMITS["heightSlenderness"][0]["max"] == 2.5
+
+
+def test_asce7_compliance_uses_new_limits(square_with_hole):
+    out = shape.ASCE7(square_with_hole)
+    assert out["compliance_ASCE7_holeRatio"].iloc[0] == 100

@@ -84,7 +84,7 @@ A building's neighbours change how it behaves in an earthquake: an isolated buil
 | **torque** | Corner or confined, but unevenly enough to twist |
 
 <p align="center">
-  <img src="docs/figures/position_scenarios.png" width="100%" alt="One hand-built scenario per class, with contact-force arrows"/>
+  <img src="docs/figures/position_scenarios.jpg" width="100%" alt="One hand-built scenario per class, with contact-force arrows"/>
   <br><em>One hand-built scenario per class: thin arrows are the push on each shared wall, the thick arrow their resultant.</em>
 </p>
 
@@ -109,7 +109,7 @@ Plan slenderness (`shape.slenderness`) applies across codes.
 
 <p align="center">
   <img src="docs/maps/shape_index.jpg" width="100%" alt="Shape index in the three pilot regions"/>
-  <br><em>The shape index condenses three code checks: EC8 eccentricity > 0.3, ASCE 7 setback > 0.2, slenderness > 4.</em>
+  <br><em>The shape index condenses three code checks: EC8 eccentricity > 0.3, ASCE 7 setback > 0.20, slenderness > 4.</em>
 </p>
 
 <p align="center">
@@ -123,14 +123,14 @@ All shape indices use a *hollow-box* model: a slab and perimeter walls (3 m high
   <img src="docs/figures/box_idealization_and_eccentricity.jpg" width="45%" alt="Hollow-box model"/>
 </p>
 
-**EC8 torsional radius.** `EC8_radiusRatio` is `r_t / l_s` (regular when ≥ 1, as in EN 1998-1) and `EC8_eccentricityRatio` is `e / r_t` (≤ 0.30). `r_t = sqrt(K_θ / K)` comes from the stiffness of the perimeter walls (proportional to their length) and `l_s` is the radius of gyration of the slab plus walls about the centre of mass, so both ratios are dimensionless. `wall_height` (default 3 m) sets the storey height, and `ec8_model="legacy"` reproduces the older area-moment proxy used up to v1.1.0. The exact formulas are on the [Formulas page](https://geomaticscaminosupm.github.io/footprint_attributes/formulas.html).
+**EC8 torsional radius.** `EC8_radiusRatio` is `r_t / l_s` (regular when ≥ 1, as in EN 1998-1) and `EC8_eccentricityRatio` is `e / r_t` (≤ 0.30). `r_t = sqrt(K_θ / K)` comes from the stiffness of the perimeter walls (proportional to their length) and `l_s` is the radius of gyration of the slab plus walls about the centre of mass, so both ratios are dimensionless. `wall_height` (default 3 m) sets the storey height, and `ec8_model="legacy"` reproduces the older area-moment proxy used before the hollow-box model. The exact formulas are on the [Formulas page](https://geomaticscaminosupm.github.io/footprint_attributes/formulas.html).
 
 <p align="center">
-  <img src="docs/figures/shape_centre_of_mass_stiffness.png" width="100%" alt="Centre of mass and stiffness on test shapes"/>
+  <img src="docs/figures/shape_centre_of_mass_stiffness.jpg" width="100%" alt="Centre of mass and stiffness on test shapes"/>
 </p>
 
 <p align="center">
-  <img src="docs/figures/shape_code_exceedance.png" width="75%" alt="Share of buildings exceeding each code limit"/>
+  <img src="docs/figures/shape_code_exceedance.jpg" width="75%" alt="Share of buildings exceeding each code limit"/>
   <br><em>How often each code limit is exceeded, per pilot region.</em>
 </p>
 
@@ -142,7 +142,7 @@ The orientation of the footprint's principal axes, by two independent methods:
 - `direction.inertia`: principal axes of the second moment of area (exact closed form). The *weak* axis defines the building's `bearing`.
 
 <p align="center">
-  <img src="docs/figures/direction_methods_test_shapes.png" width="100%" alt="bbox vs inertia axes on test shapes"/>
+  <img src="docs/figures/direction_methods_test_shapes.jpg" width="100%" alt="bbox vs inertia axes on test shapes"/>
 </p>
 <p align="center">
   <img src="docs/maps/bearing.jpg" width="100%" alt="Bearing of every building in the three pilot regions"/>
@@ -157,7 +157,7 @@ Setback and slenderness parameters are built from a few lengths read off each fo
   <img src="docs/figures/circle_step_1.jpg" width="23%"/>&nbsp;<img src="docs/figures/circle_step_2.jpg" width="23%"/>&nbsp;<img src="docs/figures/circle_step_3.jpg" width="23%"/>&nbsp;<img src="docs/figures/circle_step_4.jpg" width="23%"/>
 </p>
 <p align="center">
-  <img src="docs/figures/basic_lengths_test_shapes_bbox.png" width="100%" alt="Basic lengths on test shapes"/>
+  <img src="docs/figures/basic_lengths_test_shapes_bbox.jpg" width="100%" alt="Basic lengths on test shapes"/>
 </p>
 <p align="center">
   <img src="docs/maps/detail_basic_lengths.jpg" width="100%" alt="Basic lengths on real buildings"/>
@@ -171,7 +171,7 @@ Columns are `{NORM}_{param}` (`EC8_radiusRatio`, `GNDTII_beta2_setbackRatio`), `
 
 ## Installation
 
-Pinned to the [v1.1.0 release](https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.1.0):
+Pinned to the [v1.0.0 release](https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.0.0):
 
 ```bash
 pip install "footprint-attributes @ git+https://github.com/GeomaticsCaminosUPM/footprint_attributes.git@v1.0.0"

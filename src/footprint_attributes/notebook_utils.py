@@ -35,18 +35,15 @@ if TYPE_CHECKING:
     import matplotlib.axes
 
 # Per-"kind" drawing style: whether it gets an arrowhead ("arrow") or two
-# end ticks ("bar"), the line-dash pattern used to tell kinds apart now that
+# end ticks ("bar"), the line-dash pattern used to tell kinds apart because
 # every line is black, and how long the end ticks are (`head_frac`, as a
 # fraction of the line's own length -- see `viz.arrow_gdf`). `mpl` is a
 # matplotlib linestyle (or dash tuple); `dashArray` is the equivalent for
 # SVG (dash pattern, in pixels).
 #: Each kind's pattern is chosen to be unmistakably different from every
-#: other one, not just "technically distinct" -- e.g. a1's sparse dots and
-#: c's old pattern used to both render as plain fine dots, so a1 (main-
-#: element width, drawn near the footprint's own body) and c (a setback's
-#: protrusion depth, drawn near the notch) could look like the same line
-#: continuing in the wrong place, even though the underlying numbers were
-#: correct all along. a2/b had the same near-collision (both dash-dot-ish).
+#: other one, not just "technically distinct", so a1 (main-element width,
+#: drawn near the footprint's own body) and c (a setback's protrusion depth,
+#: drawn near the notch) cannot be mistaken for the same line.
 ARROW_STYLE: dict[str, dict[str, Any]] = {
     "L1": {"caps": "arrow", "mpl": "-", "dashArray": None, "head_frac": 0.2},
     "L2": {"caps": "arrow", "mpl": "--", "dashArray": "10,6", "head_frac": 0.2},
@@ -343,8 +340,7 @@ def _setback_b_extent(
     midpoint of the piece's own bounding box (e.g. a triangular hull-gap
     piece), so centering a length-``b`` bar there would make the bar
     overhang past the piece on one side and fall short on the other, while
-    anchoring a bbox-centered bar there (an earlier version of this
-    function) would draw ``b``/``c`` at a *different* point than the one
+    anchoring a bbox-centered bar there would draw ``b``/``c`` at a *different* point than the one
     the real ``c`` measurement was taken from. Using the true centroid as
     the (fixed) cross-axis reference and the piece's real projected
     min/max along `b_dir` as the span avoids both problems at once.
@@ -399,7 +395,7 @@ def _setback_c_extent(
     setback piece, not on the solid material being measured, so a ray
     through it can land anywhere along the solid segment it eventually
     crosses. Drawing ``c`` as a length-``c`` segment centered on the
-    centroid (an earlier version of this function) draws the right
+    centroid draws the right
     *length* at the wrong *place*: this recovers the true segment
     directly instead.
     """
@@ -454,8 +450,7 @@ def basic_length_axis(
     configuration (whichever of ``b1``/``b2`` actually set ``beta2`` --
     see :func:`footprint_attributes.geometry.setback_gndt_metrics`), each
     anchored at the setback's own centroid and pointing along its own
-    axis, drawing both ``b1`` and ``b2`` unconditionally, as earlier
-    versions of this notebook did, mislabels the non-winning one as if it
+    axis, drawing both ``b1`` and ``b2`` unconditionally mislabels the non-winning one as if it
     were also a real, used dimension.
 
     Args:

@@ -1,8 +1,8 @@
 Installation
 ============
 
-Pinned to the `v1.1.0 release
-<https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.1.0>`_:
+Pinned to the `v1.0.0 release
+<https://github.com/GeomaticsCaminosUPM/footprint_attributes/releases/tag/v1.0.0>`_:
 
 .. code-block:: bash
 

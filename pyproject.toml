@@ -5,7 +5,7 @@ description = "Compute seismic related attributes of building footprints about p
 readme = "README.md"
 license = "EUPL-1.2"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "geopandas>=1.1.2",
     "numpy>=2.0.2",

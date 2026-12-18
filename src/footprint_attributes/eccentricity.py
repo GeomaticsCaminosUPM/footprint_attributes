@@ -51,11 +51,8 @@ def mohr_params(I1: np.ndarray, I2: np.ndarray) -> tuple[np.ndarray, np.ndarray]
 def _signed_angle(dir1: np.ndarray, e_vec: np.ndarray) -> np.ndarray:
     """Signed angle (radians) from *dir1* to *e_vec*, one building per row.
 
-    Plain vectorised ``arctan2`` over the whole array, the earlier version
-    of this built the same cross/dot products but fed them into
-    ``arctan2`` one building at a time inside a Python list comprehension,
-    which is pure overhead: cross/dot/arctan2 are already elementwise
-    NumPy ufuncs, so there's nothing a per-row loop buys here.
+    Plain vectorised ``arctan2`` over the whole array. Cross, dot and
+    arctan2 are elementwise NumPy ufuncs, so no per-row loop is needed.
     """
     cross = dir1[:, 0] * e_vec[:, 1] - dir1[:, 1] * e_vec[:, 0]
     dot = np.einsum("ij,ij->i", dir1, e_vec)
@@ -218,7 +215,7 @@ def optimise_ec8(
     # cos²(x-b) * (c - r*cos(2x)) (this minimises the torsional radius that
     # ratio is divided by). Solved for every building at once; skip
     # buildings with no eccentricity (x_opt=0 trivially, same as fmin's
-    # unconverged x0=0.0 there previously).
+    # unconverged x0=0.0 there).
     def _objective(x: np.ndarray) -> np.ndarray:
         """EC8's torsional-radius objective, maximised over analysis angle ``x``."""
         return (np.cos(x - b) ** 2) * (c - r * np.cos(-2.0 * x))

@@ -42,13 +42,15 @@ EC8_LIMITS: dict[str, list[dict]] = {
     ],
     # radius_ratio  r_t / l_s  >= 1.0 (EN 1998-1 4.2.3.2: torsional radius at least the radius
     # of gyration of the floor). r_t comes from the perimeter-wall stiffness (hollow-box model),
-    # so the ratio is scale invariant. (The earlier area-moment proxy, still available with
-    # ec8_model="legacy", was compared against a limit of <= 1.0 in Ureña-Pliego et al. 2026.)
+    # so the ratio is scale invariant. (The area-moment proxy, available with
+    # ec8_model="legacy", is compared against a limit of <= 1.0 in Ureña-Pliego et al. 2026.)
     "radiusRatio": [
         {"max": 1.00, "label": "irregular", "score": 0},  # < 1 -> fail
         {"max": math.inf, "label": "regular", "score": 100},
     ],
     # compactness  ≥ 0.95  (stored as 1 − max_setback/area)
+    # Source: EN 1998-1 4.2.3.2(3). A setback keeps the plan regular if the area between the
+    # floor outline and its convex envelope is at most 5% of the floor area, so 1 − 0.05 = 0.95.
     "compactness": [
         {"max": 0.95, "label": "irregular", "score": 0},
         {"max": math.inf, "label": "regular", "score": 100},
@@ -131,11 +133,14 @@ GNDTII_LIMITS: dict[str, list[dict]] = {
 
 ASCE7_LIMITS: dict[str, list[dict]] = {
     # setback_ratio  b / L  ≤ 0.20
+    # ASCE 7 limit as given in Ureña-Pliego et al. 2026, Table 4. The ratio is the minimum of
+    # the two directions, so it exceeds the limit only if both do.
     "setbackRatio": [
         {"max": 0.20, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
     ],
     # hole_ratio  A_hole / A_filled  ≤ 0.25
+    # ASCE 7 limit as given in Ureña-Pliego et al. 2026, Table 4.
     "holeRatio": [
         {"max": 0.25, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
@@ -154,17 +159,23 @@ ASCE7_LIMITS: dict[str, list[dict]] = {
 # ─────────────────────────────────────────────────────────────────────────────
 
 NTC23_LIMITS: dict[str, list[dict]] = {
-    # setback_ratio  b / L  ≤ 0.40
+    # setback_ratio  b / L  ≤ 0.40  (NTC-23 5.2.3.1: re-entrant or projecting parts larger than
+    # 40% of the plan dimension in that direction)
     "setbackRatio": [
         {"max": 0.40, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
     ],
-    # hole_ratio  h / L  ≤ 0.40
+    # hole_ratio  h / L  ≤ 0.40  (NTC-23 5.2.5.1: sudden reduction of more than 40% of the
+    # diaphragm width caused by openings). The ratio is width based, h / L is the width lost
+    # to the hole over the width of the diaphragm, so the 40% applies to it directly.
     "holeRatio": [
         {"max": 0.40, "label": "regular", "score": 100},
         {"max": math.inf, "label": "irregular", "score": 0},
     ],
-    # heightSlenderness  H / B  ≤ 2.5  (NTC 2023 §9.3.6: aspect ratio of the simplified SSI method)
+    # heightSlenderness  H / B  ≤ 2.5
+    # NTC-23 9.3.6 uses H/B <= 2.5 as a condition for the simplified soil-structure interaction
+    # method. It is not a regularity rule of the code. It is kept here as an aspect ratio screen
+    # and the labels "regular"/"slender" only mean below/above that value.
     "heightSlenderness": [
         {"max": 2.5, "label": "regular", "score": 100},
         {"max": math.inf, "label": "slender", "score": 0},

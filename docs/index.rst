@@ -6,7 +6,7 @@ footprint_attributes
    <div class="fa-home"></div>
    <section class="fa-hero">
      <div>
-       <p class="fa-kicker">footprint_attributes · v1.1.0</p>
+       <p class="fa-kicker">footprint_attributes · v1.0.0</p>
        <div class="fa-title">Plan irregularity and block position from building footprints</div>
        <p class="fa-lead">Building direction, position within the urban block and the
        plan-irregularity parameters of EC8, ASCE 7, GNDT-II, CSCR 2010 and NTC-23,
@@ -115,7 +115,7 @@ each building as isolated, lateral, corner, confined or torque:
    :width: 100%
    :alt: Block position of every building in the three pilot regions
 
-.. figure:: figures/position_scenarios.png
+.. figure:: figures/position_scenarios.jpg
    :width: 100%
    :alt: Five hand-built scenarios, one per class
 
@@ -150,7 +150,7 @@ indices. Three of the code checks are condensed into a single shape index:
    :width: 100%
    :alt: Shape index of every building in the three pilot regions
 
-.. figure:: figures/shape_code_exceedance.png
+.. figure:: figures/shape_code_exceedance.jpg
    :width: 80%
    :alt: Share of buildings exceeding each code limit
 

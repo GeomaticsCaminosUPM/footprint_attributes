@@ -307,13 +307,13 @@ def arrow_columns(
 
 # -- the data of a map -------------------------------------------------------------------------------
 def shape_index(result: pd.DataFrame) -> np.ndarray:
-    """The 4-category shape index: regular, eccentricity (EC8 e/r > 0.3), shape (ASCE 7 setback > 0.2) or
+    """The 4-category shape index: regular, eccentricity (EC8 e/r > 0.3), shape (ASCE 7 setback > 0.20) or
     slenderness (plan slenderness > 4). Slenderness wins over shape, shape over eccentricity."""
     key = np.full(len(result), "regular", dtype=object)
     if "EC8_eccentricityRatio" in result:
         key[result["EC8_eccentricityRatio"] > 0.3] = "eccentricity"
     if "ASCE7_setbackRatio" in result:
-        key[result["ASCE7_setbackRatio"] > 0.2] = "shape"
+        key[result["ASCE7_setbackRatio"] > 0.20] = "shape"
     if "slendernessInertia" in result:
         key[result["slendernessInertia"] > 4.0] = "slenderness"
     return key

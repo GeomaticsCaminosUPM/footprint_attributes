@@ -984,20 +984,13 @@ def max_inscribed_circle(
             footprint's own size (tight enough for GNDT-scale metrics,
             reached in at most a few hundred distance evaluations).
 
-            Looser precision was tried as a further speedup (~4.6x) but
-            reverted: :func:`circle_tangent_points` matches tangent points
-            against this circle within a *fixed* fraction of its radius,
-            so a less-precisely-centred circle can miss real tangent
-            points entirely, not just shift lengths by ~1%, but flip an
-            asymmetric footprint (e.g. a T-shape) into the <=2-tangent-
-            point "treat as a plain rectangle" fallback, silently
-            discarding its real asymmetry. Confirmed by
-            ``test_a_lengths_center_not_circle_center_when_asymmetric``
-            failing at precision looser than ~0.2% for the T-shape test
-            fixture.
-        grid_n: Accepted for backward compatibility with the previous
-            grid-search implementation; unused (Polylabel has no
-            equivalent parameter, it adapts its own resolution).
+            Do not loosen it: :func:`circle_tangent_points` matches tangent
+            points against this circle within a *fixed* fraction of its
+            radius, so a less-precisely-centred circle can miss real tangent
+            points and flip an asymmetric footprint (e.g. a T-shape) into the
+            <=2-tangent-point "treat as a plain rectangle" fallback.
+        grid_n: Unused (Polylabel has no equivalent parameter, it adapts
+            its own resolution).
 
     Returns:
         ``(cx, cy, r)``: centre and radius of the largest inscribed circle.
@@ -1415,7 +1408,7 @@ def select_touching_edges(gdf: gpd.GeoDataFrame, buffer: float = 0) -> gpd.GeoDa
     # NOTE on performance: the per-row `.boundary.intersection(union)` below
     # looks like it should be O(N^2) (N intersections against one city-sized
     # union), and an STRtree variant that unions only each row's local
-    # neighbourhood was benchmarked as a replacement. It is *not* faster:
+    # neighbourhood is not faster:
     # GEOS' overlay already builds its own edge index over `union`, so this
     # vectorised form measures as linear in N (64 -> 25 600 unit squares:
     # 0.002 s -> 0.64 s), while the per-row STRtree loop was ~5x slower at

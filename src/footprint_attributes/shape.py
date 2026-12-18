@@ -152,8 +152,8 @@ def _ec8_ratios(
     ``"walls"`` (default) uses the hollow-box model: perimeter-wall stiffness for ``r`` and the
     mass of slab + walls (same thickness, ``wall_height`` m) for the centre of mass and ``l_s``,
     so the ratios compare directly with EC8 (``e/r <= 0.30``, ``r/l_s >= 1``).
-    ``"legacy"`` is the earlier area-moment proxy ``r_t = sqrt(I_t / I_j)`` that has no length
-    units (its radius ratio falls like 1 / plan size); kept to reproduce older results.
+    ``"legacy"`` is the area-moment proxy ``r_t = sqrt(I_t / I_j)`` that has no length
+    units (its radius ratio falls like 1 / plan size).
     """
     if model not in ("walls", "legacy"):
         raise ValueError("model must be 'walls' or 'legacy'")
@@ -212,7 +212,7 @@ class EC8RadiusRatio(Parameter):
 
     ``r_t`` is the torsional radius of the perimeter walls in the stiffest direction (worst case)
     and ``l_s`` the radius of gyration of the floor mass (slab + walls of the same thickness)
-    about the centre of mass. Pass ``ec8_model="legacy"`` for the earlier area-moment proxy and
+    about the centre of mass. Pass ``ec8_model="legacy"`` for the area-moment proxy and
     ``wall_height`` (default 3 m) to change the storey height.
     """
 
@@ -248,7 +248,7 @@ class EC8RadiusRatio(Parameter):
 
 
 class EC8Compactness(Parameter):
-    """EC8 §4.2.3.2 – compactness  1 – (A_setback / A_total)  (≥ 0.95)."""
+    """EC8 §4.2.3.2(3) – compactness  1 – (A_setback / A_total)  (≥ 0.95, setback area at most 5%)."""
 
     def __init__(self):
         """Register this parameter's name, column, limits, and description."""
@@ -279,7 +279,7 @@ class EC8Compactness(Parameter):
 
 
 class ASCE7SetbackRatio(Parameter):
-    """ASCE 7 Table 12.3-1 – setback ratio  min(b1/L1, b2/L2)  (≤ 0.20).
+    """ASCE 7 setback ratio (Ureña-Pliego et al. 2026, Table 4)  min(b1/L1, b2/L2)  (≤ 0.20).
 
     ``method`` selects which principal-axis convention (``"bbox"`` default,
     or ``"inertia"``) defines dir1/dir2/L1/L2 for the dual-configuration
@@ -314,7 +314,7 @@ class ASCE7SetbackRatio(Parameter):
 
 
 class ASCE7HoleRatio(Parameter):
-    """ASCE 7 Table 12.3-1 – hole ratio  A_hole / A_filled  (≤ 0.25)."""
+    """ASCE 7 hole ratio (Ureña-Pliego et al. 2026, Table 4)  A_hole / A_filled  (≤ 0.25, diaphragm discontinuity)."""
 
     def __init__(self):
         """Register this parameter's name, column, limits, and description."""
@@ -341,23 +341,16 @@ class ASCE7ParalelityAngle(Parameter):
     L/T/U-shape); higher means the edges are mutually skewed (e.g. a
     trapezoidal or rhomboid footprint).
 
-    Rationale (twice revised): this originally compared each building's
-    bounding-box long axis against a hardcoded ``[1, 0]``: the raw +X
-    (East) axis of whatever projected CRS the data was in, a property of
-    the map projection, not the structure (confirmed wrong on real
-    SantoDomingo/EnsancheQuisquella data, where a rotated-but-mutually-
-    parallel street grid scored every building as ~35° irregular). That was
-    then changed to compare against the *dataset's own* dominant
-    orientation, better for a single compact urban block, but still wrong
-    at city scale: a dataset spanning multiple neighbourhoods with
-    genuinely different street-grid orientations (confirmed on Guatemala
-    Zona10, SanJose Esquivel, SantoDomingo Naco, their per-building
-    orientation histograms are multi-modal, not a single peak) has no one
-    "dominant orientation" for any external reference to be meaningful
-    against. ASCE 7's nonparallel-systems irregularity is fundamentally
-    about whether *a building's own* lateral-force-resisting elements are
-    mutually orthogonal, a property of that one polygon, needing no
-    neighbour, block, or dataset-wide reference at all.
+    Rationale: the deviation is measured from the building's own edges, not
+    from an external axis. A hardcoded ``[1, 0]`` reference is the +X (East)
+    axis of the projected CRS, a property of the map projection and not of
+    the structure. A dataset-wide dominant orientation also fails at city
+    scale, because datasets spanning several neighbourhoods have
+    multi-modal orientation histograms with no single dominant direction.
+    ASCE 7's nonparallel-systems irregularity is about whether *a building's
+    own* lateral-force-resisting elements are mutually orthogonal, a
+    property of that one polygon, needing no neighbour, block, or
+    dataset-wide reference at all.
     """
 
     def __init__(self):
@@ -971,6 +964,9 @@ slenderness = SlendernessAccessor()
 class NTC23HeightSlenderness(Parameter):
     """NTC 2023 §9.3.6 – aspect ratio  H / B  (≤ 2.5), with ``B = max(a1, a2)``.
 
+    The 2.5 limit is a condition of the simplified soil-structure interaction method, not a
+    regularity criterion. Read the compliance score as an aspect ratio screen.
+
     ``H`` is the building height (``height_column=``, default ``"height"``; without it the
     parameter is skipped). NTC 2023 §9.3.6 defines ``B`` as the smallest plan dimension of the
     structural system. That is the main-shape width ``a``: the larger of ``a1``, ``a2`` (the
@@ -1232,8 +1228,7 @@ class _ShapeModule:
         call via one shared :class:`_SharedGeometryCache`, no matter how
         many norms/columns need them, e.g. requesting ``"ASCE7"``,
         ``"GNDTII"``, and ``"NTC23_setbackRatio"`` together (a realistic
-        combination) used to run the setback construction 3 times over;
-        now it runs once.
+        combination) runs the setback construction once.
 
         Args:
             gdf:     GeoDataFrame of building footprints.

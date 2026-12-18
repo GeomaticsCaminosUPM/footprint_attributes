@@ -54,14 +54,14 @@ The codes' parameters, by norm:
    * - ``EC8``
      - ``eccentricityRatio`` (regular up to 0.30), ``radiusRatio`` (regular from 1.0), ``compactness`` (regular from 0.95)
    * - ``ASCE7``
-     - ``setbackRatio`` (up to 0.20), ``holeRatio`` (up to 0.25), ``parallelityAngle`` (degrees, 5 regular, 10 skewed)
+     - ``setbackRatio`` (up to 0.20), ``holeRatio`` (up to 0.25), ``parallelityAngle`` (degrees, 5 regular, 10 skewed). The ratio limits are the ASCE 7 limits of Ureña-Pliego et al. 2026, Table 4
    * - ``CSCR2010``
      - ``eccentricityRatio`` (up to 0.05 regular, 0.25 moderate)
    * - ``GNDTII``
      - ``beta1_mainShapeSlenderness``, ``beta2_setbackRatio``, ``beta4_eccentricityRatio``,
        ``beta6_setbackSlenderness`` (grades A to D)
    * - ``NTC23``
-     - ``setbackRatio`` (up to 0.40), ``holeRatio`` (up to 0.40), ``heightSlenderness`` (H / max(a1, a2), up to 2.5, needs a height column, skipped without one)
+     - ``setbackRatio`` (up to 0.40), ``holeRatio`` (up to 0.40), ``heightSlenderness`` (H / max(a1, a2), up to 2.5, an aspect ratio screen from NTC-23 9.3.6 and not a regularity rule, needs a height column, skipped without one)
 
 Plan dimensions
 ---------------

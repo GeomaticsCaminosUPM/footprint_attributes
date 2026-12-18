@@ -5,7 +5,7 @@ Introspects the package's own norm/parameter registries (the same ones
 can never drift out of sync with what the code actually produces. Run this
 and paste its output into ``docs/api/run.rst`` (replacing everything from
 the ``Complete column reference`` heading onward) whenever a column,
-parameter, or norm is added, renamed, or removed.
+parameter, or norm changes.
 
 Usage::
 
